@@ -248,6 +248,23 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .rx .el figcaption b{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
 .rx .cr{font-size:10.5px;line-height:1.6;color:var(--mute);margin-top:26px;word-break:break-word}
 .rx .so img{width:100%;height:auto;box-shadow:0 26px 50px -30px rgba(20,24,110,.5)}
+/* ---------- WEB · 网站 ---------- */
+.web-head h1 sup{color:var(--red)}
+.web-item{padding-bottom:clamp(70px,9vw,130px)}
+.web-item .p-hero{background:transparent;padding-top:0}
+.wb-media{display:block;position:relative;background:#000;overflow:hidden}
+.wb-media video,.wb-media img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .8s var(--ease)}
+.wb-media:hover video{transform:scale(1.02)}
+.wb-media .play{position:absolute;left:16px;bottom:16px;width:48px;height:48px;border-radius:50%;background:var(--red);display:grid;place-items:center;transition:opacity .3s,transform .3s var(--boing)}
+.wb-media .play::before{content:"";border-left:14px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:4px}
+.wb-media.playing .play{opacity:0;transform:scale(.6)}
+.wb-media .wb-go{position:absolute;right:14px;bottom:14px;font-size:11px;font-weight:700;background:var(--sun);color:#2B30C8;padding:3px 10px;border-radius:20px}
+.web-item .p-body{padding-top:clamp(36px,4.5vw,64px);padding-bottom:0}
+.web-item .p-body h3{grid-column:4/11;font-family:var(--hei);font-weight:900;font-size:clamp(26px,2.6vw,40px);line-height:1.15}
+.web-item .p-body h3 a:hover{color:var(--red)}
+.web-item .p-body .more{grid-column:4/11;font-size:13px;font-weight:700;margin-top:6px}
+.web-item .p-body .more a{border-bottom:2px solid var(--red);padding-bottom:2px}
+.web-item .p-body .more a:hover{color:var(--red)}
 .next{display:block;padding:50px var(--pad) 60px;border-top:1px solid var(--line);transition:background .3s}
 .next h3{font-family:var(--hei);font-weight:900;font-size:clamp(40px,7vw,110px);line-height:1;margin-top:8px;transition:transform .5s var(--ease)}
 .next:hover{background:var(--paper2)}.next:hover h3{transform:translateX(18px);color:var(--red)}
@@ -353,7 +370,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   .p-meta{grid-template-columns:1fr 1fr}
   .p-meta div:nth-child(2){border-right:0}.p-meta div:nth-child(3){padding-left:0}
   .p-meta div:nth-child(n+3){border-top:1px solid var(--line)}
-  .p-body .label,.p-body .txt,.p-body .tags{grid-column:1/-1}
+  .p-body .label,.p-body .txt,.p-body .tags,.web-item .p-body h3,.web-item .p-body .more{grid-column:1/-1}
   .gallery figure{grid-column:1/-1!important}
   .rx .label,.rx-c{grid-column:1/-1}.rx .label{margin-bottom:6px}
   .rx .sw{grid-template-columns:repeat(3,1fr);gap:12px}.rx .eg{grid-template-columns:repeat(2,1fr);gap:12px}
@@ -379,7 +396,8 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   <nav class="nav" aria-label="主导航">
     <a href="#home" data-r="home"><sup>01</sup>首页</a>
     <a href="#work" data-r="work"><sup>02</sup>作品</a>
-    <a href="#about" data-r="about"><sup>03</sup>关于</a>
+    <a href="#web" data-r="web"><sup>03</sup>网站</a>
+    <a href="#about" data-r="about"><sup>04</sup>关于</a>
   </nav>
   <div class="clock" id="clock">四川 · 北京时间<br><b>--:--</b></div>
 </header>
@@ -423,6 +441,15 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
     </div>
   </div>
   <div class="grid" id="grid"></div>
+</main>
+
+<!-- ================= WEB · 网站 ================= -->
+<main id="v-web" class="view">
+  <div class="work-head web-head">
+    <h1>Web<sup id="webCount"></sup><small>网站</small></h1>
+    <div class="side"><p>品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。</p></div>
+  </div>
+  <div id="webList"></div>
 </main>
 
 <!-- ================= PROJECT ================= -->

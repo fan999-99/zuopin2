@@ -48,7 +48,7 @@ function paintMarks() {
 }
 
 /* ---------- router ---------- */
-const views = { home: 'v-home', work: 'v-work', about: 'v-about' };
+const views = { home: 'v-home', work: 'v-work', web: 'v-web', about: 'v-about' };
 let curView = '';
 function route() {
   const h = (location.hash || '#home').slice(1);
@@ -58,14 +58,15 @@ function route() {
   if (v === 'project') renderProject(pid);
   $(v === 'project' ? '#v-project' : '#' + views[v]).classList.add('on');
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v)));
-  document.body.classList.toggle('light', v === 'project');
-  $('meta[name=theme-color]').content = v === 'project' ? '#FFFFFF' : '#2B30C8';
+  document.body.classList.toggle('light', v === 'project' || v === 'web');
+  $('meta[name=theme-color]').content = v === 'project' || v === 'web' ? '#FFFFFF' : '#2B30C8';
   paintMarks();
-  document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
+  document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', web: '网站 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
   if (v === 'home') { if (curView !== h || !gate.isOpen()) gate.lock(); } else gate.unlockForOtherView();
   curView = h; field.active = v === 'home' && !gate.isOpen();
   closeLB(); observe();
+  if (v !== 'web') $$('#webList video').forEach(x => x.pause());
   if (typeof lanyard !== 'undefined') { if (v === 'about') requestAnimationFrame(() => lanyard.drop()); else lanyard.stop(); }
   const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'off');
 }
@@ -275,6 +276,23 @@ function extraHTML(p) {
     <section class="rx"><div class="label rv"><b>(03)</b> 元素提取</div><div class="rx-c rv"><div class="eg" style="--c:${c}">${els}</div>${X.cr ? `<p class="cr">${esc(X.cr)}</p>` : ''}</div></section>
     <section class="rx"><div class="label rv"><b>(04)</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${imgW(X.so.k)}" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
 }
+
+/* ---------- WEB · 网站：芬达 / Bose / 元素诀（复用作品页的视频 + 按钮 + 说明样式，点进对应作品页） ---------- */
+(() => {
+  const WEB = ['fanta', 'bose', 'yuansu-jue'].map(id => W.find(p => p.id === id)).filter(Boolean);
+  $('#webCount').textContent = '(' + WEB.length + ')';
+  $('#webList').innerHTML = WEB.map((p, i) => {
+    const im = p.imgs[0];
+    return `<article class="web-item">
+      <section class="p-hero"><a class="wb-media rv" href="#work-${p.id}" data-cur="view" aria-label="${esc(p.t)} · 看作品"><video muted loop playsinline webkit-playsinline x5-playsinline preload="none" poster="img/w/${im.k}.jpg" src="${p.video}" width="${im.w}" height="${im.h}"></video><i class="play"></i><span class="wb-go">看看 ↗</span></a></section>
+      <div class="p-links"><div>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>
+      <section class="p-body"><div class="label rv"><b>(${String(i + 1).padStart(2, '0')})</b> ${esc(p.type)} · ${p.year || ''}</div><h3 class="rv"><a href="#work-${p.id}" data-cur="view">${esc(p.t)}</a></h3><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}<div class="more rv"><a href="#work-${p.id}" data-cur="view">作品详情 →</a></div></section>
+    </article>`;
+  }).join('');
+  if (FINE && !REDUCE) $$('#webList .wb-media').forEach(m => { const vd = $('video', m);
+    m.addEventListener('pointerenter', () => { vd.play().then(() => m.classList.add('playing')).catch(() => {}); });
+    m.addEventListener('pointerleave', () => { vd.pause(); m.classList.remove('playing'); }); });
+})();
 
 /* ---------- ABOUT ---------- */
 $('#abTitle').innerHTML = esc(ME.title).replace('你好，', '你好，<br>').replace('樊文财', '<em>樊文财</em>');
