@@ -4,9 +4,11 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FINE = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CAT = { poster: '海报', illust: '插画', interactive: '互动 · 游戏' };
-const DOT = { poster: '#FF5B2E', illust: '#FFD23F', interactive: '#5ED6B0' };
+const CAT = { poster: '海报', illust: '插画', ecom: 'AI电商产品', interactive: '网站' };
+const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive: '#5ED6B0' };
 const W = WORKS;
+const WK = W.filter(p => p.f !== 'interactive'); // 作品页：网站 / 互动作品已移到「网站」
+const HOME = W.filter(p => p.f !== 'ecom'); // 首页索引 / 作品墙 / 封面浮图保持原样，不放 AI电商产品
 const imgW = k => `img/w/${k}.webp`, imgT = k => `img/t/${k}.webp`;
 const isVideo = p => !!p.video;
 
@@ -123,7 +125,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-copy
 
 /* ---------- HOME: index + peek ---------- */
 const idx = $('#index'), peek = $('#peek'), peekImg = $('img', peek);
-W.forEach((p, i) => {
+HOME.forEach((p, i) => {
   const r = document.createElement('a'); r.className = 'row'; r.href = '#work-' + p.id; r.dataset.cur = 'view';
   r.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(p.t)}</span><span class="c1">${esc(p.type)}</span><span class="c2">${CAT[p.f]}</span><span class="y">${p.year || '—'}</span>`;
   r.addEventListener('mouseenter', () => { peekImg.src = imgT(p.imgs[0].k); peek.classList.add('on'); });
@@ -134,7 +136,7 @@ addEventListener('mousemove', e => { peek.style.left = e.clientX + 'px'; peek.st
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
-W.filter(p => p.f !== 'interactive').forEach(p => p.imgs.forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图
+HOME.filter(p => p.f !== 'interactive').forEach(p => p.imgs.forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图
 $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
 (() => {
   const g = $('#poGrid'); let nCols = 0;
@@ -182,8 +184,8 @@ lb.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.cha
 /* ---------- WORK grid ---------- */
 const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 3, 160], [9, 4, 0], [2, 5, 0], [8, 4, 100], [1, 6, 0], [8, 5, 60], [2, 4, 0], [7, 6, 40]];
 (() => {
-  const g = $('#grid'); $('#workCount').textContent = '(' + W.length + ')';
-  W.forEach((p, i) => {
+  const g = $('#grid'); $('#workCount').textContent = '(' + WK.length + ')';
+  WK.forEach((p, i) => {
     const L = LAYOUT[i % LAYOUT.length], im = p.imgs[0];
     const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = p.f; a.dataset.cur = 'view';
     a.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`;
@@ -198,7 +200,7 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
   const cards = $$('.card', g), cnt = $('#workCount');
   const relayout = () => { let j = 0; cards.forEach(c => { if (c.classList.contains('gone')) return; const L = LAYOUT[j % LAYOUT.length]; c.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`; c.dataset.m = j % 3; j++; }); };
   relayout();
-  let shown = W.length, tok = 0, cntAnim = null;
+  let shown = WK.length, tok = 0, cntAnim = null;
   const countTo = n => {
     const from = shown; shown = n; if (cntAnim) cntAnim.cancel();
     if (RM() || from === n) { cnt.textContent = '(' + n + ')'; return; }
@@ -239,7 +241,9 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
 /* ---------- PROJECT ---------- */
 const GL = [[1, 12], [2, 6], [8, 5], [1, 5], [6, 6], [3, 8]];
 function renderProject(id) {
-  const i = W.findIndex(p => p.id === id), p = W[i], nx = W[(i + 1) % W.length], v = $('#v-project');
+  const i = W.findIndex(p => p.id === id), p = W[i], v = $('#v-project');
+  // 下一件：海报 / 插画 / AI电商产品在作品页顺序里循环；网站作品保持原来的顺序
+  const nx = p.f === 'interactive' ? W[(i + 1) % W.length] : WK[(WK.indexOf(p) + 1) % WK.length];
   const first = p.imgs[0], port = first.h > first.w;
   const hero = isVideo(p)
     ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="img/w/${first.k}.jpg" src="${p.video}"></video></section>
@@ -309,7 +313,7 @@ $('#cv').innerHTML = ME.sections.map(s => `<div class="${s.h === '项目经验' 
 $('#ways').innerHTML = contacts.map(c => c.href
   ? `<a class="way" href="${esc(c.href)}" data-cur="link"><span>${esc(c.label)}</span><strong>${esc(c.value)}</strong><em>点了发邮件 ↗</em></a>`
   : `<button class="way" data-copy="${esc(c.value)}" data-label="${esc(c.label)}" data-cur="link"><span>${esc(c.label)}</span><strong>${esc(c.value)}</strong><em>点一下复制</em></button>`).join('');
-$('#footInfo').innerHTML = `<b>樊文财 FAN</b>视觉传达设计 · 海报 / 插画 / H5 互动<br>${contacts.map(c => `${esc(c.label)} — ${ctl(c)}`).join('<br>')}`;
+$('#footInfo').innerHTML = `<b>樊文财 FAN</b>视觉传达设计 · 海报 / 插画 / AI 电商产品 / 网站<br>${contacts.map(c => `${esc(c.label)} — ${ctl(c)}`).join('<br>')}`;
 $('#toTop').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
 
 (() => { // 名片翻面 + 跟随倾斜
@@ -485,7 +489,7 @@ const field = { active: true };
   requestAnimationFrame(draw);
 
   /* 浮出的作品卡（跟着鼠标轨迹冒出来） */
-  const box = $('#floats'), POOL = W.filter(p => !isVideo(p)); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
+  const box = $('#floats'), POOL = HOME.filter(p => !isVideo(p)); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
   const spawn = (x, y) => {
     let i; do { i = Math.floor(Math.random() * POOL.length); } while (i === lastIdx && POOL.length > 1); lastIdx = i; const p = POOL[i];
     const a = document.createElement('a'); a.className = 'fl'; a.href = '#work-' + p.id; a.dataset.cur = 'view'; a.setAttribute('aria-label', '打开作品 ' + p.t);
