@@ -103,19 +103,33 @@ addEventListener('mousemove', e => { peek.style.left = e.clientX + 'px'; peek.st
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
-W.forEach(p => p.imgs.forEach((im, j) => WALL.push({ p, im, j })));
+W.filter(p => p.f !== 'interactive').forEach(p => p.imgs.forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图
 $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
 (() => {
   const g = $('#poGrid'); let nCols = 0;
   const lay = () => {
     const n = innerWidth <= 860 ? 2 : innerWidth <= 1180 ? 3 : 5; if (n === nCols) return; nCols = n;
     const cols = Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'po-col'; return d; }); const hs = new Array(n).fill(0);
+    // 分列：先按顺序填最矮的一列，再互换几张让各列底部尽量齐平
+    const gap = parseFloat(getComputedStyle(g).columnGap) || (n === 2 ? 12 : 24), colW = Math.max(60, ((g.clientWidth || document.documentElement.clientWidth * .92) - gap * (n - 1)) / n), gr = gap / colW;
+    const hh = WALL.map(({ im }) => im.h / im.w + gr), asg = [];
+    WALL.forEach((_, i) => { const k = hs.indexOf(Math.min(...hs)); asg[i] = k; hs[k] += hh[i]; });
+    const spread = () => { const m = hs.reduce((x, y) => x + y, 0) / n; return hs.reduce((x, y) => x + (y - m) * (y - m), 0); };
+    for (let it = 0, better = true; better && it < 200; it++) {
+      better = false;
+      for (let i = 0; i < hh.length && !better; i++) for (let k = 0; k < n && !better; k++) { // 挪一张
+        const a0 = asg[i]; if (k === a0) continue; const s0 = spread(); hs[a0] -= hh[i]; hs[k] += hh[i];
+        if (spread() < s0 - 1e-3) { asg[i] = k; better = true; } else { hs[a0] += hh[i]; hs[k] -= hh[i]; } }
+      for (let i = 0; i < hh.length && !better; i++) for (let j = i + 1; j < hh.length && !better; j++) { // 换两张
+        const a0 = asg[i], b0 = asg[j]; if (a0 === b0) continue; const s0 = spread(), d = hh[i] - hh[j]; hs[a0] -= d; hs[b0] += d;
+        if (spread() < s0 - 1e-3) { asg[i] = b0; asg[j] = a0; better = true; } else { hs[a0] += d; hs[b0] -= d; } }
+    }
     WALL.forEach(({ p, im, j }, i) => {
-      const k = hs.indexOf(Math.min(...hs));
+      const k = asg[i];
       const a = document.createElement('a'); a.className = 'po rv'; a.href = '#'; a.dataset.i = i; a.dataset.cur = 'view'; 
       a.innerHTML = `<div class="po-im${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgT(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + (im.cap ? ' · ' + im.cap : ''))}"></div>`;
       if ($('#v-home').classList.contains('on')) a.classList.add('seen');
-      cols[k].appendChild(a); hs[k] += im.h / im.w + .02;
+      cols[k].appendChild(a);
     });
     g.replaceChildren(...cols); observe();
   };
@@ -398,7 +412,43 @@ const field = { active: true };
   hero.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || e.target.closest('.fl,.go')) return; const b = hero.getBoundingClientRect(); spawn(e.clientX - b.left, e.clientY - b.top); });
   const intro = () => { [[.3, .42], [.55, .3], [.78, .5]].forEach(([fx, fy], i) => setTimeout(() => { if (box.clientWidth) spawn(box.clientWidth * fx, box.clientHeight * fy); }, 500 + i * 380)); };
   intro();
-  $('#toNext').addEventListener('click', e => { e.stopPropagation(); const t = $('#indexSec'); scrollTo({ top: t.getBoundingClientRect().top + scrollY - 10, behavior: 'smooth' }); });
+  const nextTop = () => $('#indexSec').getBoundingClientRect().top + scrollY - 10;
+  $('#toNext').addEventListener('click', e => { e.stopPropagation(); jump(nextTop()); });
+  // 首页封面：往下滚（滚轮 / 触控板 / 手指上滑 / ↓ PageDown 空格）一次就到下一页，和点「看作品」一样；在下一页顶上往回滚回到封面
+  let lockUntil = 0, lastWheel = 0, swallow = false;
+  function jump(y) { lockUntil = performance.now() + 900; swallow = true; scrollTo({ top: y, behavior: REDUCE ? 'auto' : 'smooth' }); }
+  const onHome = () => $('#v-home').classList.contains('on') && !$('#lb').classList.contains('on');
+  const zone = () => { const y = scrollY, t = nextTop(); if (y < t - 30) return 'cover'; if (y <= t + 30) return 'next'; return null; };
+  const go = dir => { // 1 = 下, -1 = 上；返回 true 表示接管了这次滚动
+    if (!onHome()) return false; const z = zone();
+    if (z === 'cover') { if (dir > 0) jump(nextTop()); else if (scrollY > 0) jump(0); return true; }
+    if (z === 'next' && dir < 0) { jump(0); return true; }
+    return false;
+  };
+  addEventListener('wheel', e => {
+    if (Math.abs(e.deltaY) < 2 || e.ctrlKey) return;
+    const now = performance.now(), gesture = now - lastWheel > 220; lastWheel = now; // 触控板惯性算同一下
+    if (!onHome()) return;
+    if (gesture && now > lockUntil) swallow = false;
+    if (swallow) { e.preventDefault(); return; } // 跳页那一下的余量不再继续滚
+    const z = zone(); if (!z || (z === 'next' && e.deltaY > 0)) return;
+    e.preventDefault();
+    if (gesture && now > lockUntil) go(Math.sign(e.deltaY));
+  }, { passive: false });
+  let ty0 = null, tdone = false;
+  addEventListener('touchstart', e => { ty0 = e.touches.length === 1 ? e.touches[0].clientY : null; tdone = false; }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (ty0 == null || !onHome()) return; const dy = ty0 - e.touches[0].clientY, z = zone();
+    if (!z || (z === 'next' && dy > 0)) return;
+    if (e.cancelable) e.preventDefault();
+    if (!tdone && Math.abs(dy) > 36 && performance.now() > lockUntil) { tdone = true; go(Math.sign(dy)); }
+  }, { passive: false });
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select,button,a,[contenteditable],.nc')) { if (!(e.key === 'PageDown' || e.key === 'PageUp')) return; }
+    const k = e.key, dir = (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) ? 1 : (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) ? -1 : 0;
+    if (!dir) return; if (performance.now() < lockUntil) { if (onHome() && zone() === 'cover') e.preventDefault(); return; }
+    if (go(dir)) e.preventDefault();
+  });
 })();
 
 /* ---------- FAN cursor ---------- */
