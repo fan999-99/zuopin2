@@ -97,7 +97,7 @@ body.light .logo .lw{color:#2B30C8}
 @keyframes nudge{0%,100%{transform:none}50%{transform:translateY(4px)}}
 .boom{position:absolute;z-index:5;pointer-events:none;font-family:var(--disp);font-weight:900;font-size:40px;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 8px rgba(10,14,90,.35);transform:translate(-50%,-50%) rotate(var(--rot));animation:boom .9s var(--ease) forwards}
 /* click word */
-.boom.fx{position:fixed;z-index:40}
+.boom.fx{position:fixed;z-index:60}
 body.light .boom{color:#2B30C8;text-shadow:0 2px 8px rgba(43,48,200,.18)}
 .boom::after{content:"";display:inline-block;width:.3em;height:.3em;border-radius:50%;background:var(--red);margin-left:.08em}
 @keyframes boom{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(var(--rot))}25%{opacity:1;transform:translate(-50%,-60%) scale(1.15) rotate(var(--rot))}100%{opacity:0;transform:translate(-50%,-140%) scale(1) rotate(var(--rot))}}
