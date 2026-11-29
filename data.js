@@ -364,7 +364,7 @@ const WORKS=[
 const ME={
  "hi": "hello!",
  "title": "你好，我是樊文财",
- "avatar": "img/w/about-avatar.webp",
+ "avatar": "img/w/about-avatar-red.webp",
  "sections": [
   {
    "h": "教育背景",

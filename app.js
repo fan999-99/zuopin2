@@ -26,7 +26,7 @@ const WORD_PATHS = {
   CAI: ['M34 12Q29 6 21 6Q8 6 8 26Q8 46 21 46Q29 46 34 40', PATHS[2], PATHS[3], 'M80 6V46']
 };
 const CYCLE = ['FAN', 'WEN', 'CAI']; let cycleI = 0;
-const SPEC = ['#F5EFE0', '#FFD23F', '#FF5B2E', '#FF9EC7', '#5ED6B0'];
+const SPEC = ['#FFFFFF', '#FFD23F', '#FF5B2E', '#FF9EC7', '#5ED6B0'];
 const SPEC_L = ['#2B30C8', '#FF5B2E', '#F5A400', '#E2508E', '#1E9E78'];
 function fanSVG(cols, sw, off, label, word) {
   const P = WORD_PATHS[word || 'FAN'];
@@ -35,8 +35,6 @@ function fanSVG(cols, sw, off, label, word) {
 }
 const MARKS = {
   logo: () => fanSVG(SPEC.slice(0, 3), 3.2, 2.9),
-  cur: () => fanSVG(['#FFFFFF', '#FFFFFF', '#FFFFFF'], 4, 3.4, CYCLE[cycleI], CYCLE[cycleI]),
-  curL: () => fanSVG(['#FFFFFF', '#FFFFFF', '#FFFFFF'], 4, 3.4, CYCLE[cycleI], CYCLE[cycleI]),
   card: () => fanSVG(SPEC_L, 1.7, 2.1),
   foot: () => fanSVG(SPEC, 1.25, 1.55)
 };
@@ -61,13 +59,13 @@ function route() {
   $(v === 'project' ? '#v-project' : '#' + views[v]).classList.add('on');
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v)));
   document.body.classList.toggle('light', v === 'project');
-  $('meta[name=theme-color]').content = v === 'project' ? '#F5EFE0' : '#2B30C8';
+  $('meta[name=theme-color]').content = v === 'project' ? '#FFFFFF' : '#2B30C8';
   paintMarks();
   document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
   curView = h; field.active = v === 'home';
   closeLB(); observe();
-  const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'c-view');
+  const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'off');
 }
 addEventListener('hashchange', route);
 
@@ -113,7 +111,7 @@ $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
     const cols = Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = 'po-col'; return d; }); const hs = new Array(n).fill(0);
     WALL.forEach(({ p, im, j }, i) => {
       const k = hs.indexOf(Math.min(...hs));
-      const a = document.createElement('a'); a.className = 'po rv'; a.href = '#'; a.dataset.i = i; a.dataset.cur = 'view'; a.dataset.tag = '放大';
+      const a = document.createElement('a'); a.className = 'po rv'; a.href = '#'; a.dataset.i = i; a.dataset.cur = 'view'; 
       a.innerHTML = `<div class="po-im${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgT(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + (im.cap ? ' · ' + im.cap : ''))}"></div>`;
       if ($('#v-home').classList.contains('on')) a.classList.add('seen');
       cols[k].appendChild(a); hs[k] += im.h / im.w + .02;
@@ -164,8 +162,8 @@ function renderProject(id) {
   const first = p.imgs[0], port = first.h > first.w;
   const hero = isVideo(p)
     ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="img/w/${first.k}.jpg" src="${p.video}"></video></section>
-       <div class="p-links">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div>`
-    : `<section class="p-hero port"><img${p.cut ? ' class="cut"' : ''} src="${imgW(first.k)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view" data-tag="放大"></section>`;
+       <div class="p-links"><div>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>`
+    : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgW(first.k)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${first.cap ? `<figcaption class="tiny">(01) ${esc(first.cap)}</figcaption>` : ''}</figure></section>`;
   const rest = isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs.length;
   v.innerHTML = `<div class="p-top">
@@ -176,16 +174,15 @@ function renderProject(id) {
     </div>
     ${hero}
     <section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>
-    ${rest.length ? `<section class="gallery">${rest.map((im, j) => { const g = rest.length === 1 ? [3, 8] : GL[(j + 1) % GL.length]; const sp = rest.length === 2 ? [[1, 6], [7, 6]][j] : rest.length === 4 ? [[1, 6], [7, 6], [1, 6], [7, 6]][j] : g; return `<figure class="rv" style="grid-column:${sp[0]} / span ${Math.min(sp[1], 13 - sp[0])}"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view" data-tag="放大"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
-    <a class="next" href="#work-${nx.id}" data-cur="view" data-tag="下一件"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
-  if (first.cap && !isVideo(p)) { const f = $('.p-hero', v); f.insertAdjacentHTML('afterend', `<p class="tiny" style="padding:10px var(--pad) 0">(01) ${esc(first.cap)}</p>`); }
+    ${rest.length ? `<section class="gallery">${rest.map((im, j) => { return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
+    <a class="next" href="#work-${nx.id}" data-cur="view"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
   v.onclick = e => { const im = e.target.closest('img[data-g]'); if (!im) return; openLB(p.imgs.map(x => ({ k: x.k, t: p.t, cap: x.cap, cut: p.cut })), +im.dataset.g); };
 }
 
 /* ---------- ABOUT ---------- */
 $('#abTitle').innerHTML = esc(ME.title).replace('樊文财', '<em>樊文财</em>');
 (() => { // 同心圆 · 靶心
-  let s = ''; for (let r = 96; r > 6; r -= 7) s += `<circle r="${r}" fill="none" stroke="rgba(245,239,224,.28)" stroke-width=".5"/>`;
+  let s = ''; for (let r = 96; r > 6; r -= 7) s += `<circle r="${r}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".5"/>`;
   s += `<circle r="22" fill="#FF5B2E"/><circle r="13" fill="#2B30C8"/><circle r="6" fill="#FFD23F"/>`;
   $('#abRings').innerHTML = s;
 })();
@@ -265,7 +262,7 @@ const field = { active: true };
         for (const b of booms) { const bx = x - b.x, by = y - b.y, d = Math.hypot(bx, by) || 1, ring = Math.exp(-((d - b.r) ** 2) / (36 * 36)) * b.a; x += bx / d * ring * 26; y += by / d * ring * 26; }
         s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       }
-      ctx.strokeStyle = ((id % 6) + 6) % 6 === 0 ? `rgba(255,210,63,${.75 * fade})` : `rgba(245,239,224,${.34 * fade})`;
+      ctx.strokeStyle = ((id % 6) + 6) % 6 === 0 ? `rgba(255,210,63,${.75 * fade})` : `rgba(255,255,255,${.34 * fade})`;
       ctx.stroke();
     }
     // 靶心
@@ -309,18 +306,17 @@ const field = { active: true };
 
 /* ---------- FAN cursor ---------- */
 if (FINE) {
-  const cur = $('#cur'), tag = $('#curTag'); let lastX = 0;
+  const cur = $('#cur'), word = $('#curWord'); let lastX = 0;
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px'; cur.classList.add('on');
+    cur.classList.toggle('off', !!(e.target.closest && e.target.closest('video,iframe')));
     const v = Math.max(-18, Math.min(18, (e.clientX - lastX) * 1.2)); lastX = e.clientX; cur.style.setProperty('--r', v + 'deg');
     const el = e.target.closest && e.target.closest('[data-cur],a,button,[role=button]');
-    const mode = el ? (el.dataset.cur || 'link') : '';
-    cur.classList.toggle('c-link', !!el); cur.classList.toggle('c-view', mode === 'view');
-    if (mode === 'view') tag.textContent = el.dataset.tag || '看看';
+    cur.classList.toggle('c-link', !!el);
   }, { passive: true });
   document.documentElement.addEventListener('mouseleave', () => cur.classList.remove('on'));
-  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; setTimeout(() => { cycleI = (cycleI + 1) % CYCLE.length; $$('.cur [data-mark]').forEach(el => { el.innerHTML = MARKS[el.dataset.mark](); }); }, 0); cur.style.setProperty('--s', .72); setTimeout(() => cur.style.setProperty('--s', 1.2), 120); setTimeout(() => cur.style.removeProperty('--s'), 380); });
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; if (e.target.closest && e.target.closest('video,iframe')) return; setTimeout(() => { cycleI = (cycleI + 1) % CYCLE.length; word.textContent = CYCLE[cycleI]; }, 0); cur.style.setProperty('--s', .72); setTimeout(() => cur.style.setProperty('--s', 1.2), 120); setTimeout(() => cur.style.removeProperty('--s'), 380); });
   let still; document.addEventListener('pointermove', () => { clearTimeout(still); still = setTimeout(() => cur.style.setProperty('--r', '0deg'), 120); }, { passive: true });
 }
 
