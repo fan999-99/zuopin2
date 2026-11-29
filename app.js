@@ -135,7 +135,7 @@ addEventListener('mousemove', e => { peek.style.left = e.clientX + 'px'; peek.st
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
-WK.forEach(p => p.imgs.forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图
+WK.forEach(p => (p.f === 'ecom' ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图；AI电商产品只放主图
 $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
 (() => {
   const g = $('#poGrid'); let nCols = 0;
