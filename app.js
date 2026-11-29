@@ -220,8 +220,25 @@ function renderProject(id) {
     ${hero}
     <section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>
     ${rest.length ? `<section class="gallery">${rest.map((im, j) => { return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
+    ${extraHTML(p)}
     <a class="next" href="#work-${nx.id}" data-cur="view"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
-  v.onclick = e => { const im = e.target.closest('img[data-g]'); if (!im) return; openLB(p.imgs.map(x => ({ k: x.k, t: p.t, cap: x.cap, cut: p.cut })), +im.dataset.g); };
+  v.onclick = e => {
+    const X = typeof EXTRA !== 'undefined' && EXTRA[p.id], el = X && e.target.closest('img[data-e]'), so = X && e.target.closest('img[data-so]');
+    if (el) return openLB(X.els.map(x => ({ k: x.k, t: p.t, cap: '元素提取 · ' + x.l })), +el.dataset.e);
+    if (so) return openLB([{ k: X.so.k, t: p.t, cap: '社媒发布' }], 0);
+    const im = e.target.closest('img[data-g]'); if (!im) return; openLB(p.imgs.map(x => ({ k: x.k, t: p.t, cap: x.cap, cut: p.cut })), +im.dataset.g);
+  };
+}
+/* 海报 / 插画详情页：(02) 色彩搭配 · (03) 元素提取 · (04) 社媒发布 */
+function extraHTML(p) {
+  const X = typeof EXTRA !== 'undefined' && EXTRA[p.id]; if (!X) return '';
+  const n = X.els.length, c = n <= 2 ? n : (n % 3 === 0 && n % 4 ? 3 : 4), big = n <= 3;
+  const sw = X.pal.map(([h, s]) => `<div class="s"><i style="background:${h}"></i><b>${h}</b><span>${s}%</span></div>`).join('');
+  const bar = X.pal.map(([h, s]) => `<i style="background:${h};flex:${s}"></i>`).join('');
+  const els = X.els.map((x, j) => `<figure class="el${j === 0 && c === 4 && n % 4 === 3 ? ' wd' : ''}${j === 0 && n % 2 ? ' wm' : ''}"><div class="ph"><img loading="lazy" decoding="async" src="${big ? imgW(x.k) : imgT(x.k)}" width="${x.w}" height="${x.h}" alt="${esc(x.l)}" data-e="${j}" data-cur="view"></div><figcaption><b>${String(j + 1).padStart(2, '0')}</b>${esc(x.l)}</figcaption></figure>`).join('');
+  return `<section class="rx"><div class="label rv"><b>(02)</b> 色彩搭配</div><div class="rx-c rv"><div class="sw">${sw}</div><div class="bar">${bar}</div></div></section>
+    <section class="rx"><div class="label rv"><b>(03)</b> 元素提取</div><div class="rx-c rv"><div class="eg" style="--c:${c}">${els}</div>${X.cr ? `<p class="cr">${esc(X.cr)}</p>` : ''}</div></section>
+    <section class="rx"><div class="label rv"><b>(04)</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${imgW(X.so.k)}" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
 }
 
 /* ---------- ABOUT ---------- */
