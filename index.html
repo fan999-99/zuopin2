@@ -42,6 +42,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .logo{display:flex;align-items:center;gap:10px;justify-self:start}
 .logo .lw{font-family:var(--disp);font-weight:900;font-size:19px;line-height:1;letter-spacing:-.01em;color:#fff;transition:color .5s}
 body.light .logo .lw{color:#2B30C8}
+.logo .ti{display:inline-block;position:relative;line-height:1;color:transparent}
+.logo .ti::before,.logo .ti::after{content:'i';position:absolute;inset:0;line-height:1;transition:color .5s}
+.logo .ti::before{color:#fff;clip-path:inset(.29em 0 0 0)}
+body.light .logo .ti::before{color:#2B30C8}
+.logo .ti::after{color:#FF5B2E;clip-path:inset(0 0 calc(100% - .29em) 0)}
 .nav{display:flex;gap:22px;font-size:13.5px;font-weight:600}
 .nav a{position:relative;padding:2px 0;transition:color .2s}
 .nav a sup{font-size:9px;margin-right:3px;color:var(--mute);font-weight:500}
@@ -370,7 +375,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <body>
 
 <header class="hdr">
-  <a href="#home" class="logo" aria-label="FAN 樊文财 首页"><span class="lw">FANwencai</span></a>
+  <a href="#home" class="logo" aria-label="FAN 樊文财 首页"><span class="lw">FANwenca<span class="ti">i</span></span></a>
   <nav class="nav" aria-label="主导航">
     <a href="#home" data-r="home"><sup>01</sup>首页</a>
     <a href="#work" data-r="work"><sup>02</sup>作品</a>
