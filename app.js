@@ -19,16 +19,24 @@ function observe() {
 
 /* ---------- FAN monoline mark (多股平行线，呼应 FAN 片尾) ---------- */
 const PATHS = ['M8 46V15Q8 6 17 6H34', 'M8 25H30', 'M40 46L51 11Q54 3 57 11L68 46', 'M44 34H64', 'M78 46V13Q78 5 84 10L104 42Q110 49 110 40V6'];
+/* 同一套单线字形：FAN / WEN / CAI（鼠标点击时循环切换） */
+const WORD_PATHS = {
+  FAN: PATHS,
+  WEN: ['M5 6L12 44Q13 48 15 44L20 16L25 44Q27 48 28 44L35 6', 'M68 6H51Q42 6 42 15V37Q42 46 51 46H68', 'M42 26H64', PATHS[4]],
+  CAI: ['M34 12Q29 6 21 6Q8 6 8 26Q8 46 21 46Q29 46 34 40', PATHS[2], PATHS[3], 'M80 6V46']
+};
+const CYCLE = ['FAN', 'WEN', 'CAI']; let cycleI = 0;
 const SPEC = ['#F5EFE0', '#FFD23F', '#FF5B2E', '#FF9EC7', '#5ED6B0'];
 const SPEC_L = ['#2B30C8', '#FF5B2E', '#F5A400', '#E2508E', '#1E9E78'];
-function fanSVG(cols, sw, off, label) {
-  const g = cols.map((c, i) => { const o = (i - (cols.length - 1) / 2) * off; return `<g transform="translate(${o.toFixed(2)} ${(-o).toFixed(2)})" stroke="${c}">${PATHS.map(d => `<path d="${d}"/>`).join('')}</g>`; }).join('');
+function fanSVG(cols, sw, off, label, word) {
+  const P = WORD_PATHS[word || 'FAN'];
+  const g = cols.map((c, i) => { const o = (i - (cols.length - 1) / 2) * off; return `<g transform="translate(${o.toFixed(2)} ${(-o).toFixed(2)})" stroke="${c}">${P.map(d => `<path d="${d}"/>`).join('')}</g>`; }).join('');
   return `<svg viewBox="-6 -6 128 64" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label || 'FAN'}">${g}</svg>`;
 }
 const MARKS = {
   logo: () => fanSVG(SPEC.slice(0, 3), 3.2, 2.9),
-  cur: () => fanSVG(SPEC.slice(0, 3), 4, 3.4),
-  curL: () => fanSVG(SPEC_L.slice(0, 3), 4, 3.4),
+  cur: () => fanSVG(['#FFFFFF', '#FFFFFF', '#FFFFFF'], 4, 3.4, CYCLE[cycleI], CYCLE[cycleI]),
+  curL: () => fanSVG(['#FFFFFF', '#FFFFFF', '#FFFFFF'], 4, 3.4, CYCLE[cycleI], CYCLE[cycleI]),
   card: () => fanSVG(SPEC_L, 1.7, 2.1),
   foot: () => fanSVG(SPEC, 1.25, 1.55)
 };
@@ -36,7 +44,7 @@ function paintMarks() {
   const light = document.body.classList.contains('light');
   $$('[data-mark]').forEach(el => {
     let k = el.dataset.mark;
-    if (light && (k === 'logo' || k === 'foot')) { el.innerHTML = k === 'logo' ? fanSVG(SPEC_L.slice(0, 3), 3.2, 2.9) : fanSVG(SPEC_L, 1.25, 1.55); return; }
+    if (light && k === 'foot') { el.innerHTML = fanSVG(SPEC_L, 1.25, 1.55); return; }
     el.innerHTML = MARKS[k]();
   });
 }
@@ -59,6 +67,7 @@ function route() {
   if (curView !== h) scrollTo(0, 0);
   curView = h; field.active = v === 'home';
   closeLB(); observe();
+  const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'c-view');
 }
 addEventListener('hashchange', route);
 
@@ -81,15 +90,6 @@ async function copy(v, label) {
   toast(ok ? `已复制${label}：${v}` : `${label}：${v}`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { e.preventDefault(); copy(b.dataset.copy, b.dataset.label || ''); } });
-
-/* ---------- HOME: facts ---------- */
-const nImgs = W.reduce((a, p) => a + (isVideo(p) ? 0 : p.imgs.length), 0);
-$('#facts').innerHTML = [
-  ['作品', W.length, '件作品，一个系列算一件'],
-  ['画面', nImgs, '张海报 / 插画'],
-  ['互动', W.filter(isVideo).length, '个互动 H5 · 游戏'],
-  ['获奖', (ME.sections.find(s => s.h === '获奖') || { items: [] }).items.length, '项全国大赛获奖']
-].map(([l, n, s]) => `<div><span class="tiny">${esc(l)}</span><b>${String(n).padStart(2, '0')}</b><span>${esc(s)}</span></div>`).join('');
 
 /* ---------- HOME: index + peek ---------- */
 const idx = $('#index'), peek = $('#peek'), peekImg = $('img', peek);
@@ -114,19 +114,19 @@ $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
     WALL.forEach(({ p, im, j }, i) => {
       const k = hs.indexOf(Math.min(...hs));
       const a = document.createElement('a'); a.className = 'po rv'; a.href = '#'; a.dataset.i = i; a.dataset.cur = 'view'; a.dataset.tag = '放大';
-      a.innerHTML = `<div class="po-hd"><i style="--c:${DOT[p.f]}"></i>${esc(p.t)}</div><div class="po-ds">${esc(im.cap ? im.cap + ' · ' : '')}${esc(p.type)}</div><div class="po-im" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgT(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + (im.cap ? ' · ' + im.cap : ''))}"></div>`;
+      a.innerHTML = `<div class="po-im${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgT(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + (im.cap ? ' · ' + im.cap : ''))}"></div>`;
       if ($('#v-home').classList.contains('on')) a.classList.add('seen');
-      cols[k].appendChild(a); hs[k] += im.h / im.w + .12;
+      cols[k].appendChild(a); hs[k] += im.h / im.w + .02;
     });
     g.replaceChildren(...cols); observe();
   };
   lay(); addEventListener('resize', lay);
-  g.addEventListener('click', e => { const a = e.target.closest('.po'); if (!a) return; e.preventDefault(); openLB(WALL.map(x => ({ k: x.im.k, t: x.p.t, cap: x.im.cap || x.p.type })), +a.dataset.i); });
+  g.addEventListener('click', e => { const a = e.target.closest('.po'); if (!a) return; e.preventDefault(); openLB(WALL.map(x => ({ k: x.im.k, t: x.p.t, cap: x.im.cap || x.p.type, cut: x.p.cut })), +a.dataset.i); });
 })();
 
 /* ---------- lightbox ---------- */
 const lb = $('#lb'), lbImg = $('img', lb), lbCap = $('figcaption', lb); let lbList = [], lbI = 0;
-function showLB() { const it = lbList[lbI]; lbImg.src = imgW(it.k); lbImg.alt = it.t; lbCap.innerHTML = `${esc(it.t)}<span>${esc(it.cap || '')} · ${lbI + 1} / ${lbList.length}</span>`; }
+function showLB() { const it = lbList[lbI]; lbImg.src = imgW(it.k); lbImg.classList.toggle('cut', !!it.cut); lbImg.alt = it.t; lbCap.innerHTML = `${esc(it.t)}<span>${esc(it.cap || '')} · ${lbI + 1} / ${lbList.length}</span>`; }
 function openLB(list, i) { lbList = list; lbI = i; showLB(); lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); }
 function closeLB() { lb.classList.remove('on'); lb.setAttribute('aria-hidden', 'true'); }
 const step = d => { if (!lbList.length) return; lbI = (lbI + d + lbList.length) % lbList.length; showLB(); };
@@ -143,7 +143,7 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
     const L = LAYOUT[i % LAYOUT.length], im = p.imgs[0];
     const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = p.f; a.dataset.cur = 'view';
     a.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`;
-    a.innerHTML = `<div class="ph" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${p.imgs.length > 1 ? `<span class="cnt">×${p.imgs.length}</span>` : ''}</div>
+    a.innerHTML = `<div class="ph${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${p.imgs.length > 1 ? `<span class="cnt">×${p.imgs.length}</span>` : ''}</div>
       <div class="cap"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(p.t)}</h3><span class="tg">${CAT[p.f]}</span></div><div class="sub">${esc(p.type)}${p.year ? ' · ' + p.year : ''}</div>`;
     g.appendChild(a);
   });
@@ -165,7 +165,7 @@ function renderProject(id) {
   const hero = isVideo(p)
     ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="img/w/${first.k}.jpg" src="${p.video}"></video></section>
        <div class="p-links">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div>`
-    : `<section class="p-hero port"><img src="${imgW(first.k)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view" data-tag="放大"></section>`;
+    : `<section class="p-hero port"><img${p.cut ? ' class="cut"' : ''} src="${imgW(first.k)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view" data-tag="放大"></section>`;
   const rest = isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs.length;
   v.innerHTML = `<div class="p-top">
@@ -176,10 +176,10 @@ function renderProject(id) {
     </div>
     ${hero}
     <section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>
-    ${rest.length ? `<section class="gallery">${rest.map((im, j) => { const g = rest.length === 1 ? [3, 8] : GL[(j + 1) % GL.length]; const sp = rest.length === 2 ? [[1, 6], [7, 6]][j] : rest.length === 4 ? [[1, 6], [7, 6], [1, 6], [7, 6]][j] : g; return `<figure class="rv" style="grid-column:${sp[0]} / span ${Math.min(sp[1], 13 - sp[0])}"><img loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view" data-tag="放大"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
+    ${rest.length ? `<section class="gallery">${rest.map((im, j) => { const g = rest.length === 1 ? [3, 8] : GL[(j + 1) % GL.length]; const sp = rest.length === 2 ? [[1, 6], [7, 6]][j] : rest.length === 4 ? [[1, 6], [7, 6], [1, 6], [7, 6]][j] : g; return `<figure class="rv" style="grid-column:${sp[0]} / span ${Math.min(sp[1], 13 - sp[0])}"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view" data-tag="放大"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
     <a class="next" href="#work-${nx.id}" data-cur="view" data-tag="下一件"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
   if (first.cap && !isVideo(p)) { const f = $('.p-hero', v); f.insertAdjacentHTML('afterend', `<p class="tiny" style="padding:10px var(--pad) 0">(01) ${esc(first.cap)}</p>`); }
-  v.onclick = e => { const im = e.target.closest('img[data-g]'); if (!im) return; openLB(p.imgs.map(x => ({ k: x.k, t: p.t, cap: x.cap })), +im.dataset.g); };
+  v.onclick = e => { const im = e.target.closest('img[data-g]'); if (!im) return; openLB(p.imgs.map(x => ({ k: x.k, t: p.t, cap: x.cap, cut: p.cut })), +im.dataset.g); };
 }
 
 /* ---------- ABOUT ---------- */
@@ -191,7 +191,7 @@ $('#abTitle').innerHTML = esc(ME.title).replace('樊文财', '<em>樊文财</em>
 })();
 const contacts = ME.contacts || [];
 const ctl = c => c.href ? `<a href="${esc(c.href)}" data-cur="link">${esc(c.value)}</a>` : `<button data-copy="${esc(c.value)}" data-label="${esc(c.label)}" data-cur="link">${esc(c.value)}</button>`;
-$('#ncBack').insertAdjacentHTML('afterbegin', `<img class="av" src="${ME.avatar}" alt="樊文财" loading="lazy"><h4>樊文财<br>FAN</h4><p style="font-size:12.5px;font-weight:700">视觉传达设计</p><dl>${contacts.map(c => `<dt>${esc(c.label)}</dt><dd>${ctl(c)}</dd>`).join('')}</dl>`);
+$('#ncBack').insertAdjacentHTML('afterbegin', `<div class="ph"><img class="av" src="${ME.avatar}" alt="樊文财" loading="lazy"><b>FAN<br>WEN<br>CAI</b></div><h4>樊文财</h4><p class="role">视觉传达设计</p><dl>${contacts.map(c => `<dt>${esc(c.label)}</dt><dd>${ctl(c)}</dd>`).join('')}</dl>`);
 $('#cv').innerHTML = ME.sections.map(s => `<div class="${s.h === '项目经验' ? 'wide' : ''}"><h5><b>${esc(s.h)}</b></h5><ul>${(s.items || []).map(it => `<li><span>${esc(it.date)}</span><span>${esc(it.text)}</span></li>`).join('')}${(s.body || []).map(t => `<li class="p"><span>${esc(t)}</span></li>`).join('')}</ul></div>`).join('')
   + `<div class="wide"><h5><b>擅长</b></h5><div class="skills" style="margin-top:14px">${(ME.skills || []).map(t => `<span>${esc(t)}</span>`).join('')}</div></div>`;
 $('#ways').innerHTML = contacts.map(c => c.href
@@ -230,12 +230,12 @@ const field = { active: true };
   size(); addEventListener('resize', size);
   hero.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const b = cv.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; });
   hero.addEventListener('pointerleave', () => { mx = my = -999; });
-  const WORDS = ['FAN!', '砰!', '叮', '哇!', '!!'];
   hero.addEventListener('pointerdown', e => {
     if (e.target.closest('.fl,.go')) return;
     const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     booms.push({ x, y, r: 0, a: 1 });
-    const k = document.createElement('div'); k.className = 'boom'; k.textContent = WORDS[Math.floor(Math.random() * WORDS.length)];
+    const fire = CYCLE[cycleI]; if (!(FINE && e.pointerType === 'mouse')) cycleI = (cycleI + 1) % CYCLE.length;
+    const k = document.createElement('div'); k.className = 'boom'; k.textContent = fire;
     k.style.left = x + 'px'; k.style.top = y + 'px'; k.style.setProperty('--rot', (Math.random() * 24 - 12) + 'deg'); hero.appendChild(k); setTimeout(() => k.remove(), 950);
   });
   let visible = true; new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(hero);
@@ -248,19 +248,24 @@ const field = { active: true };
     ctx.clearRect(0, 0, Wd, Ht);
     const cx = Wd * (Wd < 700 ? .62 : .7), cy = Ht * .46, gap = Wd < 700 ? 15 : 19, R = Wd < 700 ? 110 : 160;
     const maxR = Math.hypot(Math.max(cx, Wd - cx), Math.max(cy, Ht - cy)) + 40;
+    // 水波：圆圈一直慢慢往外荡开，同时有一道径向波在圈里流过
+    const flow = REDUCE ? 0 : t * 13, n0 = Math.floor(flow / gap), frac = flow - n0 * gap;
     ctx.lineWidth = 1;
-    for (let k = 1, r0 = gap * 2.2; r0 < maxR; k++, r0 += gap) {
+    for (let j = 0; ; j++) {
+      const r0 = gap * 1.2 + j * gap + frac; if (r0 > maxR) break;
+      const id = j - n0, fade = j === 0 ? frac / gap : 1;
       const seg = Math.max(60, Math.floor(r0 / 4));
+      const wave = REDUCE ? 0 : Math.sin(r0 * .045 - t * 2.1) * 2.4;
       ctx.beginPath();
       for (let s = 0; s <= seg; s++) {
         const a = s / seg * Math.PI * 2;
-        let r = r0 + (REDUCE ? 0 : Math.sin(a * 5 + t * .8 + k * .35) * 1.6);
+        let r = r0 + wave + (REDUCE ? 0 : Math.sin(a * 5 + t * .8 + id * .35) * 1.2);
         let x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
         if (sx > -900) { const dx = x - sx, dy = y - sy, d2 = dx * dx + dy * dy, f = Math.exp(-d2 / (R * R)), d = Math.sqrt(d2) || 1; x += dx / d * f * 34; y += dy / d * f * 34; }
         for (const b of booms) { const bx = x - b.x, by = y - b.y, d = Math.hypot(bx, by) || 1, ring = Math.exp(-((d - b.r) ** 2) / (36 * 36)) * b.a; x += bx / d * ring * 26; y += by / d * ring * 26; }
         s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       }
-      ctx.strokeStyle = k % 6 === 0 ? 'rgba(255,210,63,.75)' : 'rgba(245,239,224,.34)';
+      ctx.strokeStyle = ((id % 6) + 6) % 6 === 0 ? `rgba(255,210,63,${.75 * fade})` : `rgba(245,239,224,${.34 * fade})`;
       ctx.stroke();
     }
     // 靶心
@@ -272,9 +277,9 @@ const field = { active: true };
   requestAnimationFrame(draw);
 
   /* 浮出的作品卡（跟着鼠标轨迹冒出来） */
-  const box = $('#floats'); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
+  const box = $('#floats'), POOL = W.filter(p => !isVideo(p)); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
   const spawn = (x, y) => {
-    let i; do { i = Math.floor(Math.random() * W.length); } while (i === lastIdx && W.length > 1); lastIdx = i; const p = W[i];
+    let i; do { i = Math.floor(Math.random() * POOL.length); } while (i === lastIdx && POOL.length > 1); lastIdx = i; const p = POOL[i];
     const a = document.createElement('a'); a.className = 'fl'; a.href = '#work-' + p.id; a.dataset.cur = 'view'; a.setAttribute('aria-label', '打开作品 ' + p.t);
     const ox = (Math.random() - .5) * 140, oy = (Math.random() - .5) * 110;
     const bw = box.clientWidth, bh = box.clientHeight, m = bw < 700 ? 66 : 110;
@@ -285,20 +290,21 @@ const field = { active: true };
     let hold = false, dead = false; const kill = () => { if (dead) return; if (hold) { a._k = setTimeout(kill, 600); return; } dead = true; a.classList.add('out'); setTimeout(() => a.remove(), 700); };
     a.addEventListener('pointerenter', () => { hold = true; }); a.addEventListener('pointerleave', () => { hold = false; });
     a._k = setTimeout(kill, 2600 + Math.random() * 900);
-    const all = $$('.fl:not(.out)', box); if (all.length > 5) { const o = all[0]; clearTimeout(o._k); o.classList.add('out'); setTimeout(() => o.remove(), 700); }
+    const all = $$('.fl:not(.out)', box); if (all.length > 4) { const o = all[0]; clearTimeout(o._k); o.classList.add('out'); setTimeout(() => o.remove(), 700); }
   };
   hero.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     const b = hero.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (px != null) acc += Math.hypot(x - px, y - py); px = x; py = y; const now = performance.now();
-    if (acc > 150 && now - lastT > 220) { acc = 0; lastT = now; spawn(x, y); }
+    const fr = $('#ftw').getBoundingClientRect(); if (e.clientX >= fr.left && e.clientX <= fr.right && e.clientY >= fr.top - 10 && e.clientY <= fr.bottom + 10) { acc = 0; px = x; py = y; return; }
+    if (acc > 380 && now - lastT > 700) { acc = 0; lastT = now; spawn(x, y); }
   });
   hero.addEventListener('pointerleave', () => { px = py = null; });
   // 触屏：点一下冒一张；打开时先冒三张
   hero.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || e.target.closest('.fl,.go')) return; const b = hero.getBoundingClientRect(); spawn(e.clientX - b.left, e.clientY - b.top); });
   const intro = () => { [[.3, .42], [.55, .3], [.78, .5]].forEach(([fx, fy], i) => setTimeout(() => { if (box.clientWidth) spawn(box.clientWidth * fx, box.clientHeight * fy); }, 500 + i * 380)); };
   intro();
-  $('#toNext').addEventListener('click', e => { e.stopPropagation(); const t = $('#intro'); scrollTo({ top: t.getBoundingClientRect().top + scrollY - 10, behavior: 'smooth' }); });
+  $('#toNext').addEventListener('click', e => { e.stopPropagation(); const t = $('#indexSec'); scrollTo({ top: t.getBoundingClientRect().top + scrollY - 10, behavior: 'smooth' }); });
 })();
 
 /* ---------- FAN cursor ---------- */
@@ -314,7 +320,7 @@ if (FINE) {
     if (mode === 'view') tag.textContent = el.dataset.tag || '看看';
   }, { passive: true });
   document.documentElement.addEventListener('mouseleave', () => cur.classList.remove('on'));
-  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; cur.style.setProperty('--s', .72); setTimeout(() => cur.style.setProperty('--s', 1.2), 120); setTimeout(() => cur.style.removeProperty('--s'), 380); });
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; setTimeout(() => { cycleI = (cycleI + 1) % CYCLE.length; $$('.cur [data-mark]').forEach(el => { el.innerHTML = MARKS[el.dataset.mark](); }); }, 0); cur.style.setProperty('--s', .72); setTimeout(() => cur.style.setProperty('--s', 1.2), 120); setTimeout(() => cur.style.removeProperty('--s'), 380); });
   let still; document.addEventListener('pointermove', () => { clearTimeout(still); still = setTimeout(() => cur.style.setProperty('--r', '0deg'), 120); }, { passive: true });
 }
 
