@@ -63,12 +63,42 @@ function route() {
   paintMarks();
   document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
-  curView = h; field.active = v === 'home';
+  if (v === 'home') { if (curView !== h || !gate.isOpen()) gate.lock(); } else gate.unlockForOtherView();
+  curView = h; field.active = v === 'home' && !gate.isOpen();
   closeLB(); observe();
   if (typeof lanyard !== 'undefined') { if (v === 'about') requestAnimationFrame(() => lanyard.drop()); else lanyard.stop(); }
   const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'off');
 }
 addEventListener('hashchange', route);
+
+/* ---------- 首页封面锁定：点「看作品」才进入，进入后封面收起，回首页（导航 / logo）再锁上 ---------- */
+const gate = (() => {
+  const de = document.documentElement; let opened = false, t = null;
+  const isGated = () => de.classList.contains('gated');
+  function lock() { opened = false; clearTimeout(t); $('#hero').classList.remove('gone'); de.classList.add('gated'); if (typeof field !== 'undefined') field.active = true; scrollTo(0, 0); }
+  function unlockForOtherView() { de.classList.remove('gated'); }
+  function open() {
+    if (opened) return; opened = true; de.classList.remove('gated');
+    const hero = $('#hero'), target = $('#indexSec').getBoundingClientRect().top + scrollY - 10;
+    const collapse = () => { if (!opened) return; const hh = hero.offsetHeight; hero.classList.add('gone'); field.active = false; scrollTo(0, Math.max(0, scrollY - hh)); };
+    if (REDUCE) { scrollTo(0, target); collapse(); return; }
+    scrollTo({ top: target, behavior: 'smooth' });
+    let last = -1, still = 0; const t0 = performance.now();
+    const watch = () => { if (!opened) return; const y = scrollY; still = Math.abs(y - last) < .5 ? still + 1 : 0; last = y;
+      if ((still > 4 && Math.abs(y - target) < 4) || performance.now() - t0 > 1400) collapse(); else requestAnimationFrame(watch); };
+    requestAnimationFrame(watch);
+  }
+  const block = e => { if (isGated() && e.cancelable) e.preventDefault(); };
+  addEventListener('wheel', block, { passive: false });
+  addEventListener('touchmove', block, { passive: false });
+  addEventListener('keydown', e => {
+    if (!isGated()) return;
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ', 'Spacebar'].includes(e.key)) { if ((e.key === ' ' || e.key === 'Spacebar') && e.target.closest && e.target.closest('button,a,input,textarea,[role=button]')) return; e.preventDefault(); }
+  });
+  // 已经在首页时再点「首页」/ logo：回到锁住的封面
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#home"]'); if (!a) return; if ((location.hash || '#home') === '#home') { e.preventDefault(); lock(); } });
+  return { lock, open, unlockForOtherView, isOpen: () => opened };
+})();
 
 /* ---------- header bg on scroll ---------- */
 const hdr = $('.hdr'); const onScroll = () => hdr.classList.toggle('solid', scrollY > 40); addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -412,43 +442,8 @@ const field = { active: true };
   hero.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || e.target.closest('.fl,.go')) return; const b = hero.getBoundingClientRect(); spawn(e.clientX - b.left, e.clientY - b.top); });
   const intro = () => { [[.3, .42], [.55, .3], [.78, .5]].forEach(([fx, fy], i) => setTimeout(() => { if (box.clientWidth) spawn(box.clientWidth * fx, box.clientHeight * fy); }, 500 + i * 380)); };
   intro();
-  const nextTop = () => $('#indexSec').getBoundingClientRect().top + scrollY - 10;
-  $('#toNext').addEventListener('click', e => { e.stopPropagation(); jump(nextTop()); });
-  // 首页封面：往下滚（滚轮 / 触控板 / 手指上滑 / ↓ PageDown 空格）一次就到下一页，和点「看作品」一样；在下一页顶上往回滚回到封面
-  let lockUntil = 0, lastWheel = 0, swallow = false;
-  function jump(y) { lockUntil = performance.now() + 900; swallow = true; scrollTo({ top: y, behavior: REDUCE ? 'auto' : 'smooth' }); }
-  const onHome = () => $('#v-home').classList.contains('on') && !$('#lb').classList.contains('on');
-  const zone = () => { const y = scrollY, t = nextTop(); if (y < t - 30) return 'cover'; if (y <= t + 30) return 'next'; return null; };
-  const go = dir => { // 1 = 下, -1 = 上；返回 true 表示接管了这次滚动
-    if (!onHome()) return false; const z = zone();
-    if (z === 'cover') { if (dir > 0) jump(nextTop()); else if (scrollY > 0) jump(0); return true; }
-    if (z === 'next' && dir < 0) { jump(0); return true; }
-    return false;
-  };
-  addEventListener('wheel', e => {
-    if (Math.abs(e.deltaY) < 2 || e.ctrlKey) return;
-    const now = performance.now(), gesture = now - lastWheel > 220; lastWheel = now; // 触控板惯性算同一下
-    if (!onHome()) return;
-    if (gesture && now > lockUntil) swallow = false;
-    if (swallow) { e.preventDefault(); return; } // 跳页那一下的余量不再继续滚
-    const z = zone(); if (!z || (z === 'next' && e.deltaY > 0)) return;
-    e.preventDefault();
-    if (gesture && now > lockUntil) go(Math.sign(e.deltaY));
-  }, { passive: false });
-  let ty0 = null, tdone = false;
-  addEventListener('touchstart', e => { ty0 = e.touches.length === 1 ? e.touches[0].clientY : null; tdone = false; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (ty0 == null || !onHome()) return; const dy = ty0 - e.touches[0].clientY, z = zone();
-    if (!z || (z === 'next' && dy > 0)) return;
-    if (e.cancelable) e.preventDefault();
-    if (!tdone && Math.abs(dy) > 36 && performance.now() > lockUntil) { tdone = true; go(Math.sign(dy)); }
-  }, { passive: false });
-  addEventListener('keydown', e => {
-    if (e.target.closest && e.target.closest('input,textarea,select,button,a,[contenteditable],.nc')) { if (!(e.key === 'PageDown' || e.key === 'PageUp')) return; }
-    const k = e.key, dir = (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) ? 1 : (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) ? -1 : 0;
-    if (!dir) return; if (performance.now() < lockUntil) { if (onHome() && zone() === 'cover') e.preventDefault(); return; }
-    if (go(dir)) e.preventDefault();
-  });
+  // 封面是一道门：滚轮 / 触控板 / 手指滑 / 键盘都不动，只有点「看作品」才进去（和参考站一样）
+  $('#toNext').addEventListener('click', e => { e.stopPropagation(); gate.open(); });
 })();
 
 /* ---------- FAN cursor ---------- */
