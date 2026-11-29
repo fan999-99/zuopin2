@@ -8,7 +8,6 @@ const CAT = { poster: '海报', illust: '插画', ecom: 'AI电商产品', intera
 const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive: '#5ED6B0' };
 const W = WORKS;
 const WK = W.filter(p => p.f !== 'interactive'); // 作品页：网站 / 互动作品已移到「网站」
-const HOME = W.filter(p => p.f !== 'ecom'); // 首页索引 / 作品墙 / 封面浮图保持原样，不放 AI电商产品
 const imgW = k => `img/w/${k}.webp`, imgT = k => `img/t/${k}.webp`;
 const isVideo = p => !!p.video;
 
@@ -125,7 +124,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-copy
 
 /* ---------- HOME: index + peek ---------- */
 const idx = $('#index'), peek = $('#peek'), peekImg = $('img', peek);
-HOME.forEach((p, i) => {
+WK.forEach((p, i) => { // 和作品页一致：海报 / 插画 / AI电商产品
   const r = document.createElement('a'); r.className = 'row'; r.href = '#work-' + p.id; r.dataset.cur = 'view';
   r.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(p.t)}</span><span class="c1">${esc(p.type)}</span><span class="c2">${CAT[p.f]}</span><span class="y">${p.year || '—'}</span>`;
   r.addEventListener('mouseenter', () => { peekImg.src = imgT(p.imgs[0].k); peek.classList.add('on'); });
@@ -136,7 +135,7 @@ addEventListener('mousemove', e => { peek.style.left = e.clientX + 'px'; peek.st
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
-HOME.filter(p => p.f !== 'interactive').forEach(p => p.imgs.forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图
+WK.forEach(p => p.imgs.forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图
 $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
 (() => {
   const g = $('#poGrid'); let nCols = 0;
@@ -489,7 +488,7 @@ const field = { active: true };
   requestAnimationFrame(draw);
 
   /* 浮出的作品卡（跟着鼠标轨迹冒出来） */
-  const box = $('#floats'), POOL = HOME.filter(p => !isVideo(p)); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
+  const box = $('#floats'), POOL = WK.filter(p => !isVideo(p)); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
   const spawn = (x, y) => {
     let i; do { i = Math.floor(Math.random() * POOL.length); } while (i === lastIdx && POOL.length > 1); lastIdx = i; const p = POOL[i];
     const a = document.createElement('a'); a.className = 'fl'; a.href = '#work-' + p.id; a.dataset.cur = 'view'; a.setAttribute('aria-label', '打开作品 ' + p.t);
