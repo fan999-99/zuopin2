@@ -154,6 +154,8 @@ img.cut{box-shadow:none!important;filter:drop-shadow(0 16px 24px rgba(8,10,60,.2
 /* footer */
 .foot{padding:70px var(--pad) 26px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:end;position:relative;overflow:hidden}
 .foot .big{grid-column:1/9}
+.fwm{display:block;font-family:var(--disp);font-weight:900;font-size:clamp(110px,22vw,340px);line-height:.78;letter-spacing:-.05em;color:var(--ink);white-space:nowrap}
+.fwm i{display:inline-block;width:.17em;height:.17em;border-radius:50%;background:var(--red);margin-left:.04em;vertical-align:baseline}
 .foot .info{grid-column:9/13;font-size:12.5px;line-height:1.9}
 .foot .info b{font-family:var(--hei);font-weight:900;font-size:16px;display:block;margin-bottom:4px}
 .foot .info a,.foot .info button{border-bottom:1px solid var(--line);transition:.2s}
@@ -230,7 +232,13 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .say{grid-column:1/6;font-size:14px;line-height:1.7;position:relative;z-index:2}
 .say b{display:block;font-family:var(--hei);font-weight:900;font-size:clamp(30px,3.4vw,52px);line-height:1.12;margin-bottom:14px}
 .say b em{font-style:normal;color:var(--sun)}
-.nc{grid-column:6/10;grid-row:1/3;align-self:center;justify-self:center;width:min(330px,72vw);aspect-ratio:9/14;perspective:1400px;position:relative;z-index:3;outline:none;margin-top:30px}
+.straps{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+.straps text{font-family:var(--disp);font-weight:900;font-size:12px;letter-spacing:.14em;fill:#fff}
+.badge{position:absolute;left:0;top:0;z-index:4;width:var(--bw,330px);transform-origin:50% -14px;will-change:transform;visibility:hidden}
+.badge.ready{visibility:visible}
+.badge .clip{position:absolute;left:50%;top:-22px;width:46px;height:24px;margin-left:-23px;border-radius:7px;background:linear-gradient(#E9ECF2,#AEB4C2);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 3px 6px rgba(5,8,60,.35);z-index:5}
+.badge .clip::after{content:"";position:absolute;left:50%;top:6px;width:22px;height:6px;margin-left:-11px;border-radius:4px;background:#3A3F55}
+.nc{width:100%;aspect-ratio:9/14;perspective:1400px;position:relative;z-index:3;outline:none}
 .nc-tilt{width:100%;height:100%;transform-style:preserve-3d;transform:translate(var(--tx,0),var(--ty,0)) rotateX(var(--rx,0)) rotateY(var(--ry,0)) rotateZ(var(--rz,0)) scale(var(--ts,1));transition:transform .5s var(--ease)}
 .nc-in{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.3,.7,.2,1)}
 .nc.flip .nc-in{transform:rotateY(180deg)}
@@ -322,8 +330,8 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   .gallery figure{grid-column:1/-1!important}
   .p-hero>*,.p-links>div{grid-column:1/-1}
   .ab-hero{grid-template-rows:auto auto auto;padding-top:90px}
-  .say,.nc{grid-column:1/-1;grid-row:auto}
-  .nc{margin:20px auto 40px;width:min(300px,74vw)}
+  .say{grid-column:1/-1;grid-row:auto}
+  .ab-hero{padding-top:var(--abTop,560px)}
   .ab-rings{right:-60vw;width:140vw;top:42%}
   .wmbig{grid-row:auto}
   .cv-sec .label,.cv,.contact .label,.contact .ways{grid-column:1/-1}
@@ -395,6 +403,8 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   <section class="ab-hero" id="abHero">
     <svg class="ab-rings" viewBox="-100 -100 200 200" aria-hidden="true" id="abRings"></svg>
     <p class="say"><b id="abTitle"></b>视觉传达专业在读。做海报、插画、品牌文创、电商视觉和 H5 互动，也用 AI 辅助出整套视觉。</p>
+    <svg class="straps" id="straps" aria-hidden="true"><defs></defs><g id="strapG"></g></svg>
+    <div class="badge" id="badge"><i class="clip"></i>
     <div class="nc" id="nc" role="button" tabindex="0" aria-label="翻开名片" aria-pressed="false">
       <div class="nc-tilt" id="ncTilt"><div class="nc-in">
         <div class="nc-face nc-front">
@@ -407,6 +417,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
         <div class="nc-face nc-back" id="ncBack"><i class="glare"></i></div>
       </div></div>
       <span class="nc-hint">点一下翻面 ↻</span>
+    </div>
     </div>
     <div class="wmbig"><span class="ftw" style="font-size:12.4vw">HELLO!</span></div>
   </section>
@@ -423,7 +434,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 </main>
 
 <footer class="foot" id="foot">
-  <div class="big"><span class="fanmark" data-mark="foot"></span></div>
+  <div class="big"><span class="fwm" aria-label="FAN">FAN<i></i></span></div>
   <div class="info" id="footInfo"></div>
   <div class="copy"><span>© 2026 FAN 樊文财</span><a href="#" id="toTop">↑ 回到顶上</a></div>
 </footer>

@@ -65,6 +65,7 @@ function route() {
   if (curView !== h) scrollTo(0, 0);
   curView = h; field.active = v === 'home';
   closeLB(); observe();
+  if (typeof lanyard !== 'undefined') { if (v === 'about') requestAnimationFrame(() => lanyard.drop()); else lanyard.stop(); }
   const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'off');
 }
 addEventListener('hashchange', route);
@@ -206,13 +207,91 @@ $('#toTop').addEventListener('click', e => { e.preventDefault(); scrollTo({ top:
   if (FINE) {
     hero.addEventListener('pointermove', e => { const r = nc.getBoundingClientRect(); const x = (e.clientX - (r.left + r.width / 2)) / r.width, y = (e.clientY - (r.top + r.height / 2)) / r.height;
       const cx = Math.max(-1.2, Math.min(1.2, x)), cy = Math.max(-1.2, Math.min(1.2, y));
-      tilt.style.setProperty('--ry', cx * 26 + 'deg'); tilt.style.setProperty('--rx', -cy * 20 + 'deg'); tilt.style.setProperty('--rz', cx * -4 + 'deg');
-      tilt.style.setProperty('--tx', cx * 26 + 'px'); tilt.style.setProperty('--ty', cy * 18 + 'px');
+      tilt.style.setProperty('--ry', cx * 22 + 'deg'); tilt.style.setProperty('--rx', -cy * 14 + 'deg');
       $$('.glare', nc).forEach(g => { g.style.setProperty('--gx', (50 + x * 60) + '%'); g.style.setProperty('--gy', (50 + y * 60) + '%'); }); });
     hero.addEventListener('pointerleave', () => { ['--ry', '--rx', '--rz'].forEach(k => tilt.style.setProperty(k, '0deg')); ['--tx', '--ty'].forEach(k => tilt.style.setProperty(k, '0px')); });
   }
-  const o = new IntersectionObserver(es => { if (es[0].isIntersecting) setTimeout(() => { if (!touched && $('#v-about').classList.contains('on')) set(true); }, 1400); }, { threshold: .6 }); o.observe(nc);
+  const o = new IntersectionObserver(es => { if (es[0].isIntersecting) setTimeout(() => { if (!touched && $('#v-about').classList.contains('on')) set(true); }, 2600); }, { threshold: .6 }); o.observe(nc);
   addEventListener('hashchange', () => { touched = false; set(false); });
+})();
+
+
+/* ---------- ABOUT: 工牌 · 两条挂绳吊着，从上面掉下来 ---------- */
+const lanyard = (() => {
+  const hero = $('#abHero'), badge = $('#badge'), svg = $('#straps'), G = $('#strapG');
+  const SW = 24, UNIT = 'FANWENCAI · ';
+  const NS = 'http://www.w3.org/2000/svg';
+  let A = [], L = 300, bw = 330, bh = 513, C = { x: 0, y: 0 }, V = { x: 0, y: 0 }, th = 0, om = 0, rest = { x: 0, y: 0 }, running = false, phase = 0, unitLen = 120, last = 0, active = false;
+  const paths = [], tps = [];
+  for (let i = 0; i < 2; i++) {
+    const p = document.createElementNS(NS, 'path'); p.id = 'strap' + i; p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#FF5B2E'); p.setAttribute('stroke-width', SW);
+    const t = document.createElementNS(NS, 'text'); t.setAttribute('dominant-baseline', 'central');
+    const tp = document.createElementNS(NS, 'textPath'); tp.setAttribute('href', '#strap' + i); tp.textContent = UNIT.repeat(40);
+    t.appendChild(tp); G.appendChild(p); G.appendChild(t); paths.push(p); tps.push(tp);
+  }
+  function layout() {
+    const hr = hero.getBoundingClientRect(), W = hero.clientWidth, mob = innerWidth <= 860;
+    bw = mob ? Math.min(280, innerWidth * .72) : Math.max(270, Math.min(330, innerWidth * .24));
+    badge.style.setProperty('--bw', bw + 'px'); bh = bw * 14 / 9;
+    let a1, a2;
+    if (mob) { // 夹在 logo 和导航之间
+      const lg = $('.logo').getBoundingClientRect(), nv = $('.nav').getBoundingClientRect();
+      a1 = lg.right - hr.left + 8 + SW / 2; a2 = nv.left - hr.left - 8 - SW / 2;
+      if (!(a2 - a1 > 44)) { const m = W / 2; a1 = m - 26; a2 = m + 26; }
+    }
+    else {
+      const nav = $('.nav a[data-r=about]').getBoundingClientRect(), ck = $('#clock').getBoundingClientRect();
+      a1 = nav.right - hr.left + 14 + SW / 2; a2 = ck.left - hr.left - 14 - SW / 2;
+      if (a2 - a1 < 120) { const m = (a1 + a2) / 2; a1 = m - 60; a2 = m + 60; }
+    }
+    A = [{ x: a1, y: -2 }, { x: a2, y: -2 }];
+    const half = (a2 - a1) / 2, cy = mob ? 96 : Math.max(150, Math.min(240, innerHeight - bh - 120));
+    L = Math.hypot(half, cy + 2);
+    rest = { x: (a1 + a2) / 2, y: cy };
+    hero.style.setProperty('--abTop', (cy + bh + 70) + 'px');
+    if (unitLen === 120) { try { const n = tps[0].getComputedTextLength(); if (n > 0) unitLen = n / 40; } catch (e) {} }
+  }
+  function render() {
+    for (let i = 0; i < 2; i++) {
+      const a = A[i];
+      paths[i].setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${C.x.toFixed(1)} ${C.y.toFixed(1)}`);
+      tps[i].setAttribute('startOffset', (phase - unitLen).toFixed(1));
+    }
+    badge.style.transform = `translate(${(C.x - bw / 2).toFixed(1)}px,${(C.y + 14).toFixed(1)}px) rotate(${(-th).toFixed(4)}rad)`;
+  }
+  const g = 2600, k = 1100;
+  function step(dt) {
+    const F = { x: 0, y: g };
+    for (const a of A) {
+      const dx = C.x - a.x, dy = C.y - a.y, d = Math.hypot(dx, dy) || 1;
+      if (d > L && C.y > a.y) { const ux = dx / d, uy = dy / d, f = k * (d - L), va = V.x * ux + V.y * uy; F.x -= ux * (f + va * 9); F.y -= uy * (f + va * 9); }
+    }
+    V.x += F.x * dt; V.y += F.y * dt; V.x *= 1 - 1.6 * dt; V.y *= 1 - 1.6 * dt;
+    C.x += V.x * dt; C.y += V.y * dt;
+    // 卡牌绕夹子摆动：在夹子的加速度坐标系里，等效重力 = g - a
+    const l = bh * .5, geX = -F.x, geY = g - F.y; // 夹子坐标系里的等效重力
+    const alpha = (geX * Math.cos(th) - geY * Math.sin(th)) / l - 2.2 * om;
+    om += alpha * dt; th += om * dt;
+  }
+  function tick(now) {
+    if (!active) { running = false; return; }
+    const dt = Math.min(.033, (now - (last || now)) / 1000); last = now;
+    phase = (phase + dt * 38) % unitLen;
+    if (!REDUCE) { const n = 4; for (let i = 0; i < n; i++) step(dt / n); }
+    render();
+    requestAnimationFrame(tick);
+  }
+  function start() { active = true; if (!running) { running = true; last = 0; requestAnimationFrame(tick); } }
+  function drop() {
+    layout();
+    if (REDUCE) { C = { ...rest }; V = { x: 0, y: 0 }; th = 0; om = 0; }
+    else { C = { x: rest.x + 34, y: -bh - 60 }; V = { x: 0, y: 300 }; th = .09; om = 0; }
+    render(); badge.classList.add('ready'); start();
+  }
+  function stop() { active = false; badge.classList.remove('ready'); }
+  addEventListener('resize', () => { if (!active) return; const ox = C.x - rest.x, oy = C.y - rest.y; layout(); C.x = rest.x + ox * 0; C.y = rest.y + oy * 0; });
+  if (FINE) { let lx = null; badge.addEventListener('pointermove', e => { if (lx != null) om += Math.max(-.6, Math.min(.6, (e.clientX - lx) * .004)); lx = e.clientX; }); badge.addEventListener('pointerleave', () => { lx = null; }); }
+  return { drop, stop, state: () => ({ C, rest, th, A, L }) };
 })();
 
 /* ---------- HOME: hero letters ---------- */
@@ -228,8 +307,10 @@ const field = { active: true };
   hero.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const b = cv.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; });
   hero.addEventListener('pointerleave', () => { mx = my = -999; });
   hero.addEventListener('pointerdown', e => {
-    if (e.target.closest('.fl,.go')) return;
+    if (e.target.closest('.fl,.go,.hdr')) return;
+    if (!$('#v-home').classList.contains('on')) return;
     const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    const hb = $('.hdr').getBoundingClientRect(); if (e.clientY < hb.bottom + 8 || y < 0 || y > b.height) return;
     booms.push({ x, y, r: 0, a: 1 });
     const fire = CYCLE[cycleI]; if (!(FINE && e.pointerType === 'mouse')) cycleI = (cycleI + 1) % CYCLE.length;
     const k = document.createElement('div'); k.className = 'boom'; k.textContent = fire;
@@ -322,5 +403,5 @@ if (FINE) {
 
 paintMarks();
 route();
-window.FAN2 = { route, openLB, closeLB, W };
+window.FAN2 = { route, openLB, closeLB, W, lan: lanyard };
 })();
