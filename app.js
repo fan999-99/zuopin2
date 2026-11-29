@@ -181,7 +181,7 @@ function renderProject(id) {
 }
 
 /* ---------- ABOUT ---------- */
-$('#abTitle').innerHTML = esc(ME.title).replace('樊文财', '<em>樊文财</em>');
+$('#abTitle').innerHTML = esc(ME.title).replace('你好，', '你好，<br>').replace('樊文财', '<em>樊文财</em>');
 (() => { // 同心圆 · 靶心
   let s = ''; for (let r = 96; r > 6; r -= 7) s += `<circle r="${r}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".5"/>`;
   s += `<circle r="22" fill="#FF5B2E"/><circle r="13" fill="#2B30C8"/><circle r="6" fill="#FFD23F"/>`;
@@ -218,21 +218,26 @@ $('#toTop').addEventListener('click', e => { e.preventDefault(); scrollTo({ top:
 
 /* ---------- ABOUT: 工牌 · 两条挂绳吊着，从上面掉下来 ---------- */
 const lanyard = (() => {
-  const hero = $('#abHero'), badge = $('#badge'), svg = $('#straps'), G = $('#strapG');
-  const SW = 24, UNIT = 'FANWENCAI · ';
+  const hero = $('#abHero'), badge = $('#badge'), svg = $('#straps'), G = $('#strapG'), lan = $('#lan');
+  const S = .78, SW = 22, UNIT = 'FANWENCAI · ';
   const NS = 'http://www.w3.org/2000/svg';
   let A = [], L = 300, bw = 330, bh = 513, C = { x: 0, y: 0 }, V = { x: 0, y: 0 }, th = 0, om = 0, rest = { x: 0, y: 0 }, running = false, phase = 0, unitLen = 120, last = 0, active = false;
-  const paths = [], tps = [];
+  const paths = [], tps = [], pins = [];
   for (let i = 0; i < 2; i++) {
     const p = document.createElementNS(NS, 'path'); p.id = 'strap' + i; p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#FF5B2E'); p.setAttribute('stroke-width', SW);
     const t = document.createElementNS(NS, 'text'); t.setAttribute('dominant-baseline', 'central');
     const tp = document.createElementNS(NS, 'textPath'); tp.setAttribute('href', '#strap' + i); tp.textContent = UNIT.repeat(40);
     t.appendChild(tp); G.appendChild(p); G.appendChild(t); paths.push(p); tps.push(tp);
   }
+  for (let i = 0; i < 2; i++) { // 金属挂扣：线头收进去
+    const g = document.createElementNS(NS, 'g');
+    g.innerHTML = '<rect x="-17" y="-9" width="34" height="18" rx="6" fill="#D9DDE6" stroke="#9AA1B2" stroke-width="1.5"/><rect x="-9" y="-2.5" width="18" height="5" rx="2.5" fill="#3A3F55"/>';
+    G.appendChild(g); pins.push(g);
+  }
   function layout() {
     const hr = hero.getBoundingClientRect(), W = hero.clientWidth, mob = innerWidth <= 860;
     bw = mob ? Math.min(280, innerWidth * .72) : Math.max(270, Math.min(330, innerWidth * .24));
-    badge.style.setProperty('--bw', bw + 'px'); bh = bw * 14 / 9;
+    badge.style.setProperty('--bw', bw + 'px'); bh = bw * 14 / 9 * S;
     let a1, a2;
     if (mob) { // 夹在 logo 和导航之间
       const lg = $('.logo').getBoundingClientRect(), nv = $('.nav').getBoundingClientRect();
@@ -244,20 +249,27 @@ const lanyard = (() => {
       a1 = nav.right - hr.left + 14 + SW / 2; a2 = ck.left - hr.left - 14 - SW / 2;
       if (a2 - a1 < 120) { const m = (a1 + a2) / 2; a1 = m - 60; a2 = m + 60; }
     }
-    A = [{ x: a1, y: -2 }, { x: a2, y: -2 }];
-    const half = (a2 - a1) / 2, cy = mob ? 96 : Math.max(150, Math.min(240, innerHeight - bh - 120));
-    L = Math.hypot(half, cy + 2);
-    rest = { x: (a1 + a2) / 2, y: cy };
-    hero.style.setProperty('--abTop', (cy + bh + 70) + 'px');
+    // 挂扣放在导航线下面，线不再伸出屏幕顶
+    const hb = $('.hdr').getBoundingClientRect(), navB = $('.nav').getBoundingClientRect().bottom, ckB = mob ? 0 : $('#clock').getBoundingClientRect().bottom;
+    const top = Math.round(Math.max(navB, ckB, hb.bottom) + 6);
+    A = [{ x: a1, y: top + 9 }, { x: a2, y: top + 9 }];
+    const half = (a2 - a1) / 2, cy = mob ? 96 : Math.max(130, Math.min(200, innerHeight - top - bh - 110));
+    L = Math.hypot(half, cy - 9);
+    rest = { x: (a1 + a2) / 2, y: top + cy };
+    hero.style.setProperty('--abTop', (rest.y + bh + 60) + 'px');
     if (unitLen === 120) { try { const n = tps[0].getComputedTextLength(); if (n > 0) unitLen = n / 40; } catch (e) {} }
   }
   function render() {
     for (let i = 0; i < 2; i++) {
       const a = A[i];
-      paths[i].setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${C.x.toFixed(1)} ${C.y.toFixed(1)}`);
+      const o = (i ? 7 : -7), ex = C.x + o * Math.cos(th), ey = C.y - o * Math.sin(th); // 两根线分别收进夹子左右，不交叉
+      const d = Math.hypot(ex - a.x, ey - a.y), sag = d < L - 1 ? Math.sqrt(3 * d * (L - d) / 8) : 0; // 松的时候自然下垂，两根始终一样长
+      const hide = C.y <= a.y + 2; paths[i].style.visibility = tps[i].parentNode.style.visibility = hide ? 'hidden' : '';
+      paths[i].setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${((a.x + ex) / 2).toFixed(1)} ${((a.y + ey) / 2 + 2 * sag).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`);
+      pins[i].setAttribute('transform', `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})`);
       tps[i].setAttribute('startOffset', (phase - unitLen).toFixed(1));
     }
-    badge.style.transform = `translate(${(C.x - bw / 2).toFixed(1)}px,${(C.y + 14).toFixed(1)}px) rotate(${(-th).toFixed(4)}rad)`;
+    badge.style.transform = `translate(${(C.x - bw / 2).toFixed(1)}px,${(C.y + 14).toFixed(1)}px) rotate(${(-th).toFixed(4)}rad) scale(${S})`;
   }
   const g = 2600, k = 1100;
   function step(dt) {
@@ -294,6 +306,17 @@ const lanyard = (() => {
   return { drop, stop, state: () => ({ C, rest, th, A, L }) };
 })();
 
+/* ---------- 其他页面也弹字（不压在顶部导航上） ---------- */
+document.addEventListener('pointerdown', e => {
+  if (e._boomed || e.button > 0) return;
+  const t = e.target; if (t.closest && t.closest('.hdr,.fl,.go,video,iframe,.lb')) return;
+  const hb = $('.hdr').getBoundingClientRect(); if (e.clientY < hb.bottom + 8) return;
+  const fire = CYCLE[cycleI]; if (!(FINE && e.pointerType === 'mouse')) cycleI = (cycleI + 1) % CYCLE.length;
+  const k = document.createElement('div'); k.className = 'boom fx'; k.textContent = fire;
+  k.style.left = Math.max(40, Math.min(innerWidth - 40, e.clientX)) + 'px'; k.style.top = Math.max(e.clientY, hb.bottom + 116) + 'px';
+  k.style.setProperty('--rot', (Math.random() * 24 - 12) + 'deg'); document.body.appendChild(k); setTimeout(() => k.remove(), 950);
+});
+
 /* ---------- HOME: hero letters ---------- */
 $('#ftw').innerHTML = [...'FAN WENCAI'].map(c => c === ' ' ? '<span>&nbsp;</span>' : `<span>${c}</span>`).join('');
 
@@ -311,10 +334,10 @@ const field = { active: true };
     if (!$('#v-home').classList.contains('on')) return;
     const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     const hb = $('.hdr').getBoundingClientRect(); if (e.clientY < hb.bottom + 8 || y < 0 || y > b.height) return;
-    booms.push({ x, y, r: 0, a: 1 });
+    e._boomed = true; booms.push({ x, y, r: 0, a: 1 });
     const fire = CYCLE[cycleI]; if (!(FINE && e.pointerType === 'mouse')) cycleI = (cycleI + 1) % CYCLE.length;
     const k = document.createElement('div'); k.className = 'boom'; k.textContent = fire;
-    k.style.left = x + 'px'; k.style.top = y + 'px'; k.style.setProperty('--rot', (Math.random() * 24 - 12) + 'deg'); hero.appendChild(k); setTimeout(() => k.remove(), 950);
+    k.style.left = x + 'px'; k.style.top = Math.max(y, hb.bottom + 116 - b.top) + 'px'; k.style.setProperty('--rot', (Math.random() * 24 - 12) + 'deg'); hero.appendChild(k); setTimeout(() => k.remove(), 950);
   });
   let visible = true; new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(hero);
   function draw(now) {

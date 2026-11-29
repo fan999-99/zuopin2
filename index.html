@@ -97,6 +97,8 @@ body.light .logo .lw{color:#2B30C8}
 @keyframes nudge{0%,100%{transform:none}50%{transform:translateY(4px)}}
 .boom{position:absolute;z-index:5;pointer-events:none;font-family:var(--disp);font-weight:900;font-size:40px;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 8px rgba(10,14,90,.35);transform:translate(-50%,-50%) rotate(var(--rot));animation:boom .9s var(--ease) forwards}
 /* click word */
+.boom.fx{position:fixed;z-index:40}
+body.light .boom{color:#2B30C8;text-shadow:0 2px 8px rgba(43,48,200,.18)}
 .boom::after{content:"";display:inline-block;width:.3em;height:.3em;border-radius:50%;background:var(--red);margin-left:.08em}
 @keyframes boom{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(var(--rot))}25%{opacity:1;transform:translate(-50%,-60%) scale(1.15) rotate(var(--rot))}100%{opacity:0;transform:translate(-50%,-140%) scale(1) rotate(var(--rot))}}
 
@@ -232,6 +234,8 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .say{grid-column:1/6;font-size:14px;line-height:1.7;position:relative;z-index:2}
 .say b{display:block;font-family:var(--hei);font-weight:900;font-size:clamp(30px,3.4vw,52px);line-height:1.12;margin-bottom:14px}
 .say b em{font-style:normal;color:var(--sun)}
+.lan{position:absolute;inset:0;pointer-events:none;z-index:3}
+.lan .badge{pointer-events:auto}
 .straps{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
 .straps text{font-family:var(--disp);font-weight:900;font-size:12px;letter-spacing:.14em;fill:#fff}
 .badge{position:absolute;left:0;top:0;z-index:4;width:var(--bw,330px);transform-origin:50% -14px;will-change:transform;visibility:hidden}
@@ -403,6 +407,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   <section class="ab-hero" id="abHero">
     <svg class="ab-rings" viewBox="-100 -100 200 200" aria-hidden="true" id="abRings"></svg>
     <p class="say"><b id="abTitle"></b>视觉传达专业在读。做海报、插画、品牌文创、电商视觉和 H5 互动，也用 AI 辅助出整套视觉。</p>
+    <div class="lan" id="lan">
     <svg class="straps" id="straps" aria-hidden="true"><defs></defs><g id="strapG"></g></svg>
     <div class="badge" id="badge"><i class="clip"></i>
     <div class="nc" id="nc" role="button" tabindex="0" aria-label="翻开名片" aria-pressed="false">
@@ -417,6 +422,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
         <div class="nc-face nc-back" id="ncBack"><i class="glare"></i></div>
       </div></div>
       <span class="nc-hint">点一下翻面 ↻</span>
+    </div>
     </div>
     </div>
     <div class="wmbig"><span class="ftw" style="font-size:12.4vw">HELLO!</span></div>
