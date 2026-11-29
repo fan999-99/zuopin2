@@ -191,12 +191,47 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
     g.appendChild(a);
   });
   const st = document.createElement('style');
-  st.textContent = `@media (min-width:861px){.card{grid-column:var(--c0)/span var(--sp);margin-top:var(--dy)}}@media (max-width:860px){.card{grid-column:1/-1}.card:nth-child(3n+2){grid-column:3/-1}.card:nth-child(3n){grid-column:1/11}}`;
+  st.textContent = `@media (min-width:861px){.card{grid-column:var(--c0)/span var(--sp);margin-top:var(--dy)}}@media (max-width:860px){.card{grid-column:1/-1}.card[data-m="1"]{grid-column:3/-1}.card[data-m="2"]{grid-column:1/11}}.card.gone{display:none}`;
   document.head.appendChild(st);
+  /* 筛选：件数跳动 + 不属于该分类的作品消失，留下的作品 FLIP 平滑上移（再点「全部」反过来） */
+  const cards = $$('.card', g), cnt = $('#workCount');
+  const relayout = () => { let j = 0; cards.forEach(c => { if (c.classList.contains('gone')) return; const L = LAYOUT[j % LAYOUT.length]; c.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`; c.dataset.m = j % 3; j++; }); };
+  relayout();
+  let shown = W.length, tok = 0, cntAnim = null;
+  const countTo = n => {
+    const from = shown; shown = n; if (cntAnim) cntAnim.cancel();
+    if (RM() || from === n) { cnt.textContent = '(' + n + ')'; return; }
+    const t0 = performance.now(), D = 420;
+    const tick = t => { const k = Math.min(1, (t - t0) / D); cnt.textContent = '(' + Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3))) + ')'; if (k < 1 && shown === n) requestAnimationFrame(tick); else if (shown === n) cnt.textContent = '(' + n + ')'; };
+    requestAnimationFrame(tick);
+    cntAnim = cnt.animate([{ transform: 'none' }, { transform: 'translateY(-.55em) scale(1.35)', offset: .35 }, { transform: 'translateY(.08em) scale(.96)', offset: .75 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
+  };
+  const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const applyFilter = async f => {
+    const my = ++tok, match = c => f === 'all' || c.dataset.f === f;
+    countTo(cards.filter(match).length);
+    const vis = cards.filter(c => !c.classList.contains('gone'));
+    const first = new Map(vis.map(c => [c, c.getBoundingClientRect()]));
+    cards.forEach(c => c.getAnimations().forEach(x => x.cancel()));
+    const leaving = vis.filter(c => !match(c)), entering = cards.filter(c => c.classList.contains('gone') && match(c));
+    if (RM()) { leaving.forEach(c => c.classList.add('gone')); entering.forEach(c => { c.classList.remove('gone'); c.classList.add('seen'); }); relayout(); return; }
+    if (leaving.length) {
+      const inView = leaving.filter(c => { const r = first.get(c); return r.bottom > 0 && r.top < innerHeight; });
+      inView.forEach((c, i) => c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.82) translateY(14px)', filter: 'blur(2px)' }], { duration: 340, delay: Math.min(i, 5) * 45, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }));
+      await wait(340 + Math.min(inView.length - 1, 5) * 45 + 20); if (my !== tok) return;
+    }
+    const stay = vis.filter(match), before = new Map(stay.map(c => [c, c.getBoundingClientRect()]));
+    leaving.forEach(c => { c.classList.add('gone'); c.getAnimations().forEach(x => x.cancel()); });
+    entering.forEach(c => { c.classList.remove('gone'); c.classList.add('seen'); });
+    relayout();
+    stay.forEach(c => { const a0 = before.get(c), b1 = c.getBoundingClientRect(), dx = a0.left - b1.left, dy = a0.top - b1.top; if (Math.abs(dx) + Math.abs(dy) < 1) return; c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)' }); });
+    entering.forEach((c, i) => c.animate([{ opacity: 0, transform: 'scale(.82) translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 160 + Math.min(i, 6) * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+  };
   $('#filters').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button'); if (!b || b.classList.contains('on')) return;
     $$('#filters button').forEach(x => x.classList.toggle('on', x === b));
-    $$('.card', g).forEach(c => c.classList.toggle('dim', b.dataset.f !== 'all' && c.dataset.f !== b.dataset.f));
+    applyFilter(b.dataset.f);
   });
 })();
 
