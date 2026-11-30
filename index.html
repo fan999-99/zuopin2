@@ -100,6 +100,7 @@ html.gated,html.gated body{overflow:hidden;overscroll-behavior:none}
 .fl:hover{z-index:9}.fl:hover .ft{background:var(--sun)}
 .go{position:absolute;left:50%;bottom:clamp(22px,3.4vw,44px);transform:translateX(-50%);z-index:6;display:inline-flex;align-items:center;gap:12px;padding:8px 8px 8px 22px;background:var(--ink);color:#2B30C8;border-radius:40px;font-size:15px;font-weight:800;letter-spacing:.04em;box-shadow:0 10px 24px -10px rgba(5,8,60,.6);transition:transform .25s var(--boing),box-shadow .25s;white-space:nowrap}
 .go:hover{transform:translateX(-50%) translateY(-3px) scale(1.04)}
+.go{padding:8px;background:transparent;gap:0}
 .go b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-size:17px;animation:nudge 1.8s ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:none}50%{transform:translateY(4px)}}
 .boom{position:absolute;z-index:5;pointer-events:none;font-family:var(--disp);font-weight:900;font-size:40px;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 8px rgba(10,14,90,.35);transform:translate(-50%,-50%) rotate(var(--rot));animation:boom .9s var(--ease) forwards}
@@ -411,7 +412,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
     <div class="hero-type" aria-hidden="true">
       <span class="ftw" id="ftw">FAN WENCAI</span>
     </div>
-    <button class="go" id="toNext" type="button"><span>看作品</span><b>↓</b></button>
+    <button class="go" id="toNext" type="button" aria-label="看作品"><b aria-hidden="true">↓</b></button>
   </section>
 
   <section class="sec" id="indexSec" style="padding-top:clamp(50px,6vw,90px)">
