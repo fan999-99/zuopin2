@@ -652,10 +652,32 @@ paintMarks();
 route();
 window.FAN2 = { route, openLB, closeLB, W, lan: lanyard };
 };
-fetch('/api/works', { headers: { accept: 'application/json' } }).then((r) => {
+/* 没有后台时（GitHub Pages 静态副本，或 /api/works 出错）就用仓库里的 data.js，换成和 /api/works 一样的格式再启动。
+   路径都用相对路径，放在 /zuopin2/ 子路径下也能用。 */
+const POSTER_KEYS = ['interactive-bose-poster', 'interactive-fanta-video-poster', 'interactive-yuansujue-poster', 'interactive-yuansujue-video-poster']; // img/w 里有 .jpg 封面的（和 server/seed.js 的 posterFor 一致）
+const pic = (im) => { const o = { url: `img/w/${im.k}.webp`, thumb: `img/t/${im.k}.webp`, w: im.w, h: im.h, cap: im.cap || '' }; if (POSTER_KEYS.includes(im.k)) o.poster = `img/w/${im.k}.jpg`; return o; };
+const fromStatic = (WORKS, EXTRA) => WORKS.map((w) => {
+  const out = { id: w.id, t: w.t, type: w.type || '', year: w.year || '', f: w.f, desc: w.desc || '', tags: w.tags || [], imgs: (w.imgs || []).map(pic), cut: !!w.cut };
+  if (w.video) out.video = w.video.replace(/^\//, '');
+  if (w.url) out.url = w.url;
+  if (w.play) out.play = w.play;
+  const X = EXTRA && EXTRA[w.id];
+  if (X && (X.els || []).length && X.so) out.extra = { pal: X.pal || [], cr: X.cr || '', els: X.els.map((e) => ({ url: `img/w/${e.k}.webp`, thumb: `img/t/${e.k}.webp`, w: e.w, h: e.h, l: e.l || '' })), so: { url: `img/w/${X.so.k}.webp`, w: X.so.w, h: X.so.h } };
+  return out;
+});
+// data.js 里也有 const ME，直接当 <script> 加载会和 site.js 冲突，所以取文本在函数作用域里跑
+const loadStatic = () => fetch('data.js').then((r) => { if (!r.ok) throw new Error('data.js 加载失败'); return r.text(); }).then((code) => {
+  const d = new Function(code + '\n;return { WORKS: typeof WORKS !== "undefined" ? WORKS : null, EXTRA: typeof EXTRA !== "undefined" ? EXTRA : {} };')();
+  if (!Array.isArray(d.WORKS) || !d.WORKS.length) throw new Error('data.js 没有作品');
+  return fromStatic(d.WORKS, d.EXTRA);
+});
+const fromApi = () => fetch('/api/works', { headers: { accept: 'application/json' } }).then((r) => {
   if (!r.ok) throw new Error('作品列表加载失败');
   return r.json();
-}).then(boot).catch((err) => {
+}).then((d) => { if (!Array.isArray(d) || !d.length) throw new Error('作品列表格式不对'); return d; });
+// GitHub Pages 上没有后台，不去请求 /api/works（免得控制台多一条 404）
+(/\.github\.io$/i.test(location.hostname) ? loadStatic() : fromApi().catch((err) => { console.warn('[作品集2] /api/works 不可用，改用 data.js：', err && err.message); return loadStatic(); }))
+.then(boot).catch((err) => {
   console.error(err);
   const t = document.getElementById('toast');
   if (t) { t.textContent = '作品加载失败，请刷新页面'; t.classList.add('on'); }
