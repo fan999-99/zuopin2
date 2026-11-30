@@ -508,6 +508,7 @@ const field = { active: true };
     if (e.pointerType !== 'mouse') return;
     const b = hero.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (px != null) acc += Math.hypot(x - px, y - py); px = x; py = y; const now = performance.now();
+    if (playing) { acc = 0; return; } // 出场动效期间不跟鼠标冒卡（作品卡不伴随出场动画出现）
     const fr = $('#ftw').getBoundingClientRect(); if (e.clientX >= fr.left && e.clientX <= fr.right && e.clientY >= fr.top - 10 && e.clientY <= fr.bottom + 10) { acc = 0; px = x; py = y; return; }
     if (acc > 380 && now - lastT > 700) { acc = 0; lastT = now; spawn(x, y); }
   });
@@ -524,9 +525,7 @@ const field = { active: true };
     if (!playing) return; playing = false; timers.forEach(clearTimeout); timers = [];
     iT0 = null; if (dropAnim) dropAnim.cancel(); if (drop) drop.remove(); drop = dropAnim = null;
     de.classList.remove('hi', 'hi-go'); ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => removeEventListener(ev, finish, true));
-    const left = pending.splice(0); left.forEach(f => f(false));
   }
-  let pending = [];
   field.play = () => {
     if (REDUCE) { de.classList.remove('hi'); if (first) intro(); first = false; return; }
     first = false; if (playing) finish();
@@ -550,8 +549,8 @@ const field = { active: true };
       dropAnim.onfinish = () => { de.classList.add('hi-go'); if (drop) drop.remove(); drop = dropAnim = null; };
     }, 1480);
     // 三张作品卡落到原来的位置，带一点旋转回正
-    SPOTS.forEach(([fx, fy], i) => { const f = anim => { if (box.clientWidth) spawn(box.clientWidth * fx, box.clientHeight * fy, anim); }; pending.push(f); later(() => { pending.splice(pending.indexOf(f), 1); f(true); }, 1950 + i * 230); });
-    later(() => { playing = true; finish(); }, 3100);
+    // 作品卡不跟出场动效一起出现：出场只有靶心 / 圆圈 / 字 / 导航 / ↓；结束后鼠标划过照常冒卡
+    later(() => { playing = true; finish(); }, 2250); // 最后一段（靶心落成 ↓）约 2.2s 结束，不留空白等待
   };
   // 封面是一道门：滚轮 / 触控板 / 手指滑 / 键盘都不动，只有点「看作品」才进去（和参考站一样）
   $('#toNext').addEventListener('click', e => { e.stopPropagation(); gate.open(); });
