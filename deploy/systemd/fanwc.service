@@ -1,0 +1,19 @@
+[Unit]
+Description=FAN portfolio (fanwc.work)
+After=network.target
+
+[Service]
+Type=simple
+User=fanwc
+Group=fanwc
+WorkingDirectory=/opt/fanwc
+EnvironmentFile=/opt/fanwc/.env
+ExecStart=__NODE__ server/index.js
+Restart=on-failure
+RestartSec=3
+UMask=0022
+NoNewPrivileges=true
+MemoryMax=800M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,6 @@
 /* 作品集2 · FAN 樊文财 */
 (() => {
+const boot = (WORKS) => {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FINE = matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -8,7 +9,7 @@ const CAT = { poster: '海报', illust: '插画', ecom: 'AI电商产品', intera
 const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive: '#5ED6B0' };
 const W = WORKS;
 const WK = W.filter(p => p.f !== 'interactive'); // 作品页：网站 / 互动作品已移到「网站」
-const imgW = k => `img/w/${k}.webp`, imgT = k => `img/t/${k}.webp`;
+const imgBig = im => im.url, imgSmall = im => im.thumb || im.url;
 const isVideo = p => !!p.video;
 
 /* ---------- reveal ---------- */
@@ -132,7 +133,7 @@ WK.forEach((p, i) => { // 和作品页一致：海报 / 插画 / AI电商产品
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
-WK.forEach(p => (p.f === 'ecom' ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => WALL.push({ p, im, j }))); // 首页作品墙不放网站 / 游戏 H5 截图；AI电商产品只放主图
+WK.forEach(p => { if (!p.imgs || !p.imgs.length) return; (p.f === 'ecom' ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => WALL.push({ p, im, j })); }); // 首页作品墙不放网站 / 游戏 H5 截图；AI电商产品只放主图
 $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
 (() => {
   const g = $('#poGrid'); let nCols = 0;
@@ -156,19 +157,19 @@ $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
     WALL.forEach(({ p, im, j }, i) => {
       const k = asg[i];
       const a = document.createElement('a'); a.className = 'po rv'; a.href = '#'; a.dataset.i = i; a.dataset.cur = 'view'; 
-      a.innerHTML = `<div class="po-im${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgT(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + (im.cap ? ' · ' + im.cap : ''))}"></div>`;
+      a.innerHTML = `<div class="po-im${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgSmall(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + (im.cap ? ' · ' + im.cap : ''))}"></div>`;
       if ($('#v-home').classList.contains('on')) a.classList.add('seen');
       cols[k].appendChild(a);
     });
     g.replaceChildren(...cols); observe();
   };
   lay(); addEventListener('resize', lay);
-  g.addEventListener('click', e => { const a = e.target.closest('.po'); if (!a) return; e.preventDefault(); openLB(WALL.map(x => ({ k: x.im.k, t: x.p.t, cap: x.im.cap || x.p.type, cut: x.p.cut })), +a.dataset.i); });
+  g.addEventListener('click', e => { const a = e.target.closest('.po'); if (!a) return; e.preventDefault(); openLB(WALL.map(x => ({ src: x.im.url, t: x.p.t, cap: x.im.cap || x.p.type, cut: x.p.cut })), +a.dataset.i); });
 })();
 
 /* ---------- lightbox ---------- */
 const lb = $('#lb'), lbImg = $('img', lb), lbCap = $('figcaption', lb); let lbList = [], lbI = 0;
-function showLB() { const it = lbList[lbI]; lbImg.src = imgW(it.k); lbImg.classList.toggle('cut', !!it.cut); lbImg.alt = it.t; lbCap.innerHTML = `${esc(it.t)}<span>${esc(it.cap || '')} · ${lbI + 1} / ${lbList.length}</span>`; }
+function showLB() { const it = lbList[lbI]; lbImg.src = it.src; lbImg.classList.toggle('cut', !!it.cut); lbImg.alt = it.t; lbCap.innerHTML = `${esc(it.t)}<span>${esc(it.cap || '')} · ${lbI + 1} / ${lbList.length}</span>`; }
 function openLB(list, i) { lbList = list; lbI = i; showLB(); lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); }
 function closeLB() { lb.classList.remove('on'); lb.setAttribute('aria-hidden', 'true'); }
 const step = d => { if (!lbList.length) return; lbI = (lbI + d + lbList.length) % lbList.length; showLB(); };
@@ -180,12 +181,12 @@ lb.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.cha
 /* ---------- WORK grid ---------- */
 const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 3, 160], [9, 4, 0], [2, 5, 0], [8, 4, 100], [1, 6, 0], [8, 5, 60], [2, 4, 0], [7, 6, 40]];
 (() => {
-  const g = $('#grid'); $('#workCount').textContent = '(' + WK.length + ')';
-  WK.forEach((p, i) => {
+  const g = $('#grid'); const LIST = WK.filter(p => p.imgs && p.imgs[0]); $('#workCount').textContent = '(' + LIST.length + ')';
+  LIST.forEach((p, i) => {
     const L = LAYOUT[i % LAYOUT.length], im = p.imgs[0];
     const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = p.f; a.dataset.cur = 'view';
     a.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`;
-    a.innerHTML = `<div class="ph${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${p.imgs.length > 1 ? `<span class="cnt">×${p.imgs.length}</span>` : ''}</div>
+    a.innerHTML = `<div class="ph${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${p.imgs.length > 1 ? `<span class="cnt">×${p.imgs.length}</span>` : ''}</div>
       <div class="cap"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(p.t)}</h3><span class="tg">${CAT[p.f]}</span></div><div class="sub">${esc(p.type)}${p.year ? ' · ' + p.year : ''}</div>`;
     g.appendChild(a);
   });
@@ -196,7 +197,7 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
   const cards = $$('.card', g), cnt = $('#workCount');
   const relayout = () => { let j = 0; cards.forEach(c => { if (c.classList.contains('gone')) return; const L = LAYOUT[j % LAYOUT.length]; c.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`; c.dataset.m = j % 3; j++; }); };
   relayout();
-  let shown = WK.length, tok = 0, cntAnim = null;
+  let shown = LIST.length, tok = 0, cntAnim = null;
   const countTo = n => {
     const from = shown; shown = n; if (cntAnim) cntAnim.cancel();
     if (RM() || from === n) { cnt.textContent = '(' + n + ')'; return; }
@@ -240,13 +241,14 @@ function renderProject(id) {
   const i = W.findIndex(p => p.id === id), p = W[i], v = $('#v-project');
   // 下一件：海报 / 插画 / AI电商产品在作品页顺序里循环；网站作品保持原来的顺序
   const nx = p.f === 'interactive' ? W[(i + 1) % W.length] : WK[(WK.indexOf(p) + 1) % WK.length];
-  const first = p.imgs[0], port = first.h > first.w;
-  const hero = isVideo(p)
-    ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="img/w/${first.k}.jpg" src="${p.video}"></video></section>
-       <div class="p-links"><div>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>`
-    : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgW(first.k)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${first.cap ? `<figcaption class="tiny">(01) ${esc(first.cap)}</figcaption>` : ''}</figure></section>`;
-  const rest = isVideo(p) ? [] : p.imgs.slice(1);
-  const n = p.imgs.length;
+  const first = p.imgs && p.imgs[0];
+  const links = (p.url || p.play) ? `<div class="p-links"><div>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>` : '';
+  const hero = !first ? links : isVideo(p)
+    ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="${esc(first.poster || first.url)}" src="${esc(p.video)}"></video></section>
+       ${links}`
+    : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${first.cap ? `<figcaption class="tiny">(01) ${esc(first.cap)}</figcaption>` : ''}</figure></section>${links}`;
+  const rest = !first || isVideo(p) ? [] : p.imgs.slice(1);
+  const n = p.imgs ? p.imgs.length : 0;
   v.innerHTML = `<div class="p-top">
       <a class="p-back" href="#work">← 全部作品</a>
       <h1>${esc(p.t)}</h1>
@@ -255,41 +257,48 @@ function renderProject(id) {
     </div>
     ${hero}
     <section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>
-    ${rest.length ? `<section class="gallery">${rest.map((im, j) => { return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgW(im.k)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
+    ${rest.length ? `<section class="gallery">${rest.map((im, j) => { return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
     ${extraHTML(p)}
     <a class="next" href="#work-${nx.id}" data-cur="view"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
   v.onclick = e => {
-    const X = typeof EXTRA !== 'undefined' && EXTRA[p.id], el = X && e.target.closest('img[data-e]'), so = X && e.target.closest('img[data-so]');
-    if (el) return openLB(X.els.map(x => ({ k: x.k, t: p.t, cap: '元素提取 · ' + x.l })), +el.dataset.e);
-    if (so) return openLB([{ k: X.so.k, t: p.t, cap: '社媒发布' }], 0);
-    const im = e.target.closest('img[data-g]'); if (!im) return; openLB(p.imgs.map(x => ({ k: x.k, t: p.t, cap: x.cap, cut: p.cut })), +im.dataset.g);
+    const X = p.extra, el = X && e.target.closest('img[data-e]'), so = X && e.target.closest('img[data-so]');
+    if (el) return openLB(X.els.map(x => ({ src: x.url, t: p.t, cap: '元素提取 · ' + x.l })), +el.dataset.e);
+    if (so) return openLB([{ src: X.so.url, t: p.t, cap: '社媒发布' }], 0);
+    const im = e.target.closest('img[data-g]'); if (!im || !p.imgs) return; openLB(p.imgs.map(x => ({ src: x.url, t: p.t, cap: x.cap, cut: p.cut })), +im.dataset.g);
   };
 }
 /* 海报 / 插画详情页：(02) 色彩搭配 · (03) 元素提取 · (04) 社媒发布 */
 function extraHTML(p) {
-  const X = typeof EXTRA !== 'undefined' && EXTRA[p.id]; if (!X) return '';
+  const X = p.extra; if (!X || !X.pal || !X.els || !X.so) return '';
   const n = X.els.length, c = n <= 2 ? n : (n % 3 === 0 && n % 4 ? 3 : 4), big = n <= 3;
   const sw = X.pal.map(([h, s]) => `<div class="s"><i style="background:${h}"></i><b>${h}</b><span>${s}%</span></div>`).join('');
   const bar = X.pal.map(([h, s]) => `<i style="background:${h};flex:${s}"></i>`).join('');
-  const els = X.els.map((x, j) => `<figure class="el${j === 0 && c === 4 && n % 4 === 3 ? ' wd' : ''}${j === 0 && n % 2 ? ' wm' : ''}"><div class="ph"><img loading="lazy" decoding="async" src="${big ? imgW(x.k) : imgT(x.k)}" width="${x.w}" height="${x.h}" alt="${esc(x.l)}" data-e="${j}" data-cur="view"></div><figcaption><b>${String(j + 1).padStart(2, '0')}</b>${esc(x.l)}</figcaption></figure>`).join('');
+  const els = X.els.map((x, j) => `<figure class="el${j === 0 && c === 4 && n % 4 === 3 ? ' wd' : ''}${j === 0 && n % 2 ? ' wm' : ''}"><div class="ph"><img loading="lazy" decoding="async" src="${big ? x.url : (x.thumb || x.url)}" width="${x.w}" height="${x.h}" alt="${esc(x.l)}" data-e="${j}" data-cur="view"></div><figcaption><b>${String(j + 1).padStart(2, '0')}</b>${esc(x.l)}</figcaption></figure>`).join('');
   return `<section class="rx"><div class="label rv"><b>(02)</b> 色彩搭配</div><div class="rx-c rv"><div class="sw">${sw}</div><div class="bar">${bar}</div></div></section>
     <section class="rx"><div class="label rv"><b>(03)</b> 元素提取</div><div class="rx-c rv"><div class="eg" style="--c:${c}">${els}</div>${X.cr ? `<p class="cr">${esc(X.cr)}</p>` : ''}</div></section>
-    <section class="rx"><div class="label rv"><b>(04)</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${imgW(X.so.k)}" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
+    <section class="rx"><div class="label rv"><b>(04)</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${X.so.url}" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
 }
 
 /* ---------- WEB · 网站：芬达 / Bose / 元素诀（复用作品页的视频 + 按钮 + 说明样式，点进对应作品页） ---------- */
 (() => {
-  const WEB = ['fanta', 'bose', 'yuansu-jue'].map(id => W.find(p => p.id === id)).filter(Boolean);
+  // 原来的三件网站作品，数据顺序是元素诀 / Bose / 芬达，页面上按芬达 / Bose / 元素诀排。一旦在后台调整过顺序或新加了网站作品，就改用后台排序。
+  const interactive = W.filter(p => p.f === 'interactive');
+  const legacy = ['yuansu-jue', 'bose', 'fanta'];
+  const untouched = interactive.length === legacy.length && interactive.every((p, i) => p.id === legacy[i]);
+  const WEB = untouched ? ['fanta', 'bose', 'yuansu-jue'].map(id => interactive.find(p => p.id === id)) : interactive;
   $('#webCount').textContent = '(' + WEB.length + ')';
   $('#webList').innerHTML = WEB.map((p, i) => {
-    const im = p.imgs[0];
+    const im = p.imgs && p.imgs[0];
+    const media = !im ? '' : p.video
+      ? `<a class="wb-media rv" href="#work-${p.id}" data-cur="view" aria-label="${esc(p.t)} · 看作品"><video muted loop playsinline webkit-playsinline x5-playsinline preload="none" poster="${esc(im.poster || im.url)}" src="${esc(p.video)}" width="${im.w}" height="${im.h}"></video><i class="play"></i><span class="wb-go">看看 ↗</span></a>`
+      : `<a class="wb-media rv" href="#work-${p.id}" data-cur="view" aria-label="${esc(p.t)} · 看作品"><img src="${esc(im.url)}" alt="${esc(p.t)}" width="${im.w}" height="${im.h}"><span class="wb-go">看看 ↗</span></a>`;
     return `<article class="web-item">
-      <section class="p-hero"><a class="wb-media rv" href="#work-${p.id}" data-cur="view" aria-label="${esc(p.t)} · 看作品"><video muted loop playsinline webkit-playsinline x5-playsinline preload="none" poster="img/w/${im.k}.jpg" src="${p.video}" width="${im.w}" height="${im.h}"></video><i class="play"></i><span class="wb-go">看看 ↗</span></a></section>
+      ${media ? `<section class="p-hero">${media}</section>` : ''}
       <div class="p-links"><div>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>
       <section class="p-body"><div class="label rv"><b>(${String(i + 1).padStart(2, '0')})</b> ${esc(p.type)} · ${p.year || ''}</div><h3 class="rv"><a href="#work-${p.id}" data-cur="view">${esc(p.t)}</a></h3><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}<div class="more rv"><a href="#work-${p.id}" data-cur="view">作品详情 →</a></div></section>
     </article>`;
   }).join('');
-  if (FINE && !REDUCE) $$('#webList .wb-media').forEach(m => { const vd = $('video', m);
+  if (FINE && !REDUCE) $$('#webList .wb-media').forEach(m => { const vd = $('video', m); if (!vd) return;
     m.addEventListener('pointerenter', () => { vd.play().then(() => m.classList.add('playing')).catch(() => {}); });
     m.addEventListener('pointerleave', () => { vd.pause(); m.classList.remove('playing'); }); });
 })();
@@ -488,15 +497,16 @@ const field = { active: true };
   requestAnimationFrame(draw);
 
   /* 浮出的作品卡（跟着鼠标轨迹冒出来） */
-  const box = $('#floats'), POOL = WK.filter(p => !isVideo(p)); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
+  const box = $('#floats'), POOL = WK.filter(p => !isVideo(p) && p.imgs && p.imgs[0]); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
   const spawn = (x, y, dropIn) => {
+    if (!POOL.length) return;
     let i; do { i = Math.floor(Math.random() * POOL.length); } while (i === lastIdx && POOL.length > 1); lastIdx = i; const p = POOL[i];
     const a = document.createElement('a'); a.className = 'fl'; a.href = '#work-' + p.id; a.dataset.cur = 'view'; a.setAttribute('aria-label', '打开作品 ' + p.t);
     const ox = (Math.random() - .5) * 140, oy = (Math.random() - .5) * 110;
     const bw = box.clientWidth, bh = box.clientHeight, m = bw < 700 ? 66 : 110;
     a.style.left = Math.max(m, Math.min(bw - m, x + ox)) + 'px'; a.style.top = Math.max(m + 90, Math.min(bh - m - 90, y + oy)) + 'px';
     a.style.setProperty('--rot', (Math.random() * 14 - 7).toFixed(1) + 'deg');
-    a.innerHTML = `<img src="${imgT(p.imgs[0].k)}" alt=""><div class="ft"><span>${esc(p.t)}</span><span>${esc(p.year || p.type)}</span></div>`;
+    a.innerHTML = `<img src="${imgSmall(p.imgs[0])}" alt=""><div class="ft"><span>${esc(p.t)}</span><span>${esc(p.year || p.type)}</span></div>`;
     if (dropIn) { a.classList.add('drop'); setTimeout(() => a.classList.remove('drop'), 900); }
     box.appendChild(a); requestAnimationFrame(() => requestAnimationFrame(() => a.classList.add('in')));
     let hold = false, dead = false; const kill = () => { if (dead) return; if (hold) { a._k = setTimeout(kill, 600); return; } dead = true; a.classList.add('out'); setTimeout(() => a.remove(), 700); };
@@ -642,4 +652,13 @@ if (FINE) {
 paintMarks();
 route();
 window.FAN2 = { route, openLB, closeLB, W, lan: lanyard };
+};
+fetch('/api/works', { headers: { accept: 'application/json' } }).then((r) => {
+  if (!r.ok) throw new Error('作品列表加载失败');
+  return r.json();
+}).then(boot).catch((err) => {
+  console.error(err);
+  const t = document.getElementById('toast');
+  if (t) { t.textContent = '作品加载失败，请刷新页面'; t.classList.add('on'); }
+});
 })();

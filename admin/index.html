@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作品管理 — FAN</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main id="loginView" class="card narrow">
+  <p class="mark">FAN</p>
+  <h1>作品管理</h1>
+  <p class="lead">用密码登录。登录后可以添加、修改、排序和删除作品。</p>
+  <form id="loginForm">
+    <label>密码
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="primary" type="submit">登录</button>
+    <p id="loginMsg" class="msg" role="status"></p>
+  </form>
+</main>
+
+<div id="appView" hidden>
+  <header class="top">
+    <div>
+      <p class="mark">FAN</p>
+      <h1>作品管理</h1>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="/" target="_blank" rel="noopener">看网站</a>
+      <button class="btn" id="logout" type="button">退出</button>
+    </div>
+  </header>
+
+  <section id="listView">
+    <div class="bar">
+      <p class="lead">拖动一行，或点「上移 / 下移」来排序。勾选「发布」后，作品才会出现在网站上。</p>
+      <button class="primary" id="create" type="button">＋ 新作品</button>
+    </div>
+    <p id="listMsg" class="msg" role="status"></p>
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <form id="editView" class="card" hidden>
+    <h2 id="editTitle">新作品</h2>
+    <div class="grid2">
+      <label>标题
+        <input name="title" required maxlength="120" placeholder="例如：怪物爵士">
+      </label>
+      <label>分区
+        <select name="category">
+          <option value="poster">海报</option>
+          <option value="illust">插画</option>
+          <option value="ecom">AI 电商产品</option>
+          <option value="interactive">网站（品牌站 / H5）</option>
+        </select>
+      </label>
+      <label>类型
+        <input name="type" maxlength="60" placeholder="例如：音乐海报">
+        <small>显示在作品名字下面。</small>
+      </label>
+      <label>年份
+        <input name="year" maxlength="20" placeholder="2026">
+      </label>
+    </div>
+    <label>说明
+      <textarea name="description" rows="8" maxlength="20000" placeholder="这段文字会出现在作品页。"></textarea>
+    </label>
+    <label>标签
+      <input name="tags" placeholder="用逗号分开，例如：海报, 爵士">
+    </label>
+    <div class="grid2">
+      <label>外部链接（选填）
+        <input name="externalUrl" placeholder="https://">
+        <small>作品页上的「打开看看」。</small>
+      </label>
+      <label>互动链接（选填）
+        <input name="playUrl" placeholder="https:// 或站内页面">
+        <small>作品页上的「玩玩互动」。</small>
+      </label>
+    </div>
+    <label>视频地址（选填）
+      <input name="videoPath" placeholder="/video/xxx.mp4">
+      <small>网站分区可以填宣传视频。留空就只用图片。</small>
+    </label>
+    <div class="checks">
+      <label class="check"><input name="cut" type="checkbox"> 透明底图（不要色块底）</label>
+      <label class="check"><input name="published" type="checkbox"> 发布（网站上能看到）</label>
+    </div>
+    <p id="extraNote" class="note" hidden>这件作品还保留着原来的色彩、元素提取和社媒图。改文字或封面不会删掉它们。</p>
+
+    <div id="imagesBlock">
+      <h3>图片</h3>
+      <p class="lead">封面是列表和首页用的那一张。更多画面按顺序出现在作品页里。单张请小于 8MB，jpg / png / webp 都可以，网站会自动压成小一点的图。</p>
+      <div class="grid2">
+        <label>封面
+          <input name="cover" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label>更多画面（可多选）
+          <input name="gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        </label>
+      </div>
+      <div id="imageList"></div>
+    </div>
+
+    <p id="editMsg" class="msg" role="status"></p>
+    <div class="form-actions">
+      <button class="primary" type="submit">保存</button>
+      <button class="btn" id="back" type="button">返回列表</button>
+    </div>
+  </form>
+</div>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
