@@ -122,16 +122,13 @@ async function copy(v, label) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { e.preventDefault(); copy(b.dataset.copy, b.dataset.label || ''); } });
 
-/* ---------- HOME: index + peek ---------- */
-const idx = $('#index'), peek = $('#peek'), peekImg = $('img', peek);
+/* ---------- HOME: index（悬停时作品名前冒出红点，见 CSS） ---------- */
+const idx = $('#index');
 WK.forEach((p, i) => { // 和作品页一致：海报 / 插画 / AI电商产品
   const r = document.createElement('a'); r.className = 'row'; r.href = '#work-' + p.id; r.dataset.cur = 'view';
   r.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(p.t)}</span><span class="c1">${esc(p.type)}</span><span class="c2">${CAT[p.f]}</span><span class="y">${p.year || '—'}</span>`;
-  r.addEventListener('mouseenter', () => { peekImg.src = imgT(p.imgs[0].k); peek.classList.add('on'); });
-  r.addEventListener('mouseleave', () => peek.classList.remove('on'));
   idx.appendChild(r);
 });
-addEventListener('mousemove', e => { peek.style.left = e.clientX + 'px'; peek.style.top = e.clientY + 'px'; }, { passive: true });
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
@@ -574,6 +571,72 @@ if (FINE) {
   document.documentElement.addEventListener('mouseleave', () => cur.classList.remove('on'));
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; if (e.target.closest && e.target.closest('video,iframe')) return; setTimeout(() => { cycleI = (cycleI + 1) % CYCLE.length; word.textContent = CYCLE[cycleI]; }, 0); cur.style.setProperty('--s', .72); setTimeout(() => cur.style.setProperty('--s', 1.2), 120); setTimeout(() => cur.style.removeProperty('--s'), 380); });
   let still; document.addEventListener('pointermove', () => { clearTimeout(still); still = setTimeout(() => cur.style.setProperty('--r', '0deg'), 120); }, { passive: true });
+}
+
+/* ---------- 内页眼睛（封面以外的所有页面，和封面靶心一样大）：瞳孔一直看着鼠标；跟着鼠标走，靠近就往后退，隔开约 100px，最近 80px，不贴上来 ---------- */
+if (FINE) {
+  const el = $('#eyeC'), pu = $('i', el), cur = $('#cur'), de = document.documentElement, R = 32.3, RP = 13.3, GAP = 100, FLOOR = 80;
+  let mx = null, my = null, x = 0, y = 0, vx = 0, vy = 0, s = 0, vs = 0, px = 0, py = 0, on = false, born = false, last = 0;
+  let fr = 0, overText = false, lastOp = -1;
+  // 圆心 + 四周 4 个点：命中的元素里有没有真正的文字（文字的 range 矩形盖住这个点）；光标 / 眼睛都是 pointer-events:none，不会被命中
+  const SKIP = /^(IMG|CANVAS|VIDEO|IFRAME|SVG|PICTURE|HTML|BODY)$/i, rg = document.createRange();
+  const hasTextAt = (px, py) => {
+    const t = document.elementFromPoint(px, py); if (!t || SKIP.test(t.tagName)) return false;
+    for (const n of t.childNodes) { if (n.nodeType !== 3 || !n.nodeValue.trim()) continue; rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (px >= r.left - 2 && px <= r.right + 2 && py >= r.top - 2 && py <= r.bottom + 2) return true; }
+    return false;
+  };
+  const textUnder = (cx, cy) => { const o = R * .62; return hasTextAt(cx, cy) || hasTextAt(cx + o, cy) || hasTextAt(cx - o, cy) || hasTextAt(cx, cy + o) || hasTextAt(cx, cy - o); };
+  let dot = null; // 封面靶心在屏幕上的位置（离开封面时小眼睛从这里分出来）
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } }, { passive: true });
+  const cover = () => de.classList.contains('gated');
+  const appear = () => {
+    if (mx == null) return; on = true;
+    if (dot && !born) { x = dot.x; y = dot.y; s = 1; } // 从封面靶心分出来（同样大小），一路跟到鼠标旁边
+    else if (!born) { x = mx + 70; y = my + 50; s = 0; } // 直接打开内页：在鼠标旁边长出来
+    vx = vy = vs = 0; born = true;
+  };
+  new MutationObserver(() => { if (cover()) { on = false; born = false; } else appear(); }).observe(de, { attributes: true, attributeFilter: ['class'] });
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (cover()) { const h = $('#hero'), b = h && h.getBoundingClientRect(); if (b && b.width) dot = { x: b.left + b.width * (b.width < 700 ? .62 : .7), y: b.top + b.height * .46 }; }
+    if (!on && !cover() && mx != null) appear();
+    if (mx == null) return;
+    // FAN 光标（含 WEN 字）的半宽 / 半高
+    const cr = cur.getBoundingClientRect(), hw = cr.width ? cr.width / 2 : 24, hh = cr.height ? cr.height / 2 : 12, ccx = cr.width ? cr.left + hw : mx, ccy = cr.width ? cr.top + hh : my;
+    // 圆心到光标矩形的真实距离 ≥ need：不够就沿最近点的方向推出去（光标矩形内部就沿方向 u 推到边上再推）
+    const L = ccx - hw, Rr = ccx + hw, T = ccy - hh, B = ccy + hh, dist = (px, py) => Math.hypot(px - Math.max(L, Math.min(Rr, px)), py - Math.max(T, Math.min(B, py)));
+    const push = (px, py, need, ux, uy) => {
+      let qx = Math.max(L, Math.min(Rr, px)), qy = Math.max(T, Math.min(B, py)), vx_ = px - qx, vy_ = py - qy, d = Math.hypot(vx_, vy_);
+      if (d < .5) { const e = Math.min(Math.abs(ux) > 1e-3 ? hw / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? hh / Math.abs(uy) : 1e9); qx = ccx + ux * e; qy = ccy + uy * e; vx_ = ux; vy_ = uy; d = 1; }
+      return d < need ? [qx + vx_ / d * need, qy + vy_ / d * need] : [px, py];
+    };
+    let dx = x - ccx, dy = y - ccy, d = Math.hypot(dx, dy);
+    if (d < 1) { dx = 1; dy = .6; d = Math.hypot(dx, dy); }
+    const ux = dx / d, uy = dy / d, edge = Math.min(Math.abs(ux) > 1e-3 ? hw / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? hh / Math.abs(uy) : 1e9), want = edge + R + GAP;
+    let tx, ty;
+    if (REDUCE) { [x, y] = push(ccx + hw + R + GAP * .75, ccy + hh + R + GAP * .4, R + GAP, .8, .6); } // 减少动态：固定在光标右下，只有瞳孔在看
+    else {
+      const clX = v => Math.max(R + 4, Math.min(innerWidth - R - 4, v)), clY = v => Math.max(R + 4, Math.min(innerHeight - R - 4, v));
+      [tx, ty] = push(ccx + ux * want, ccy + uy * want, R + GAP, ux, uy); tx = clX(tx); ty = clY(ty);
+      if (dist(tx, ty) < (R + GAP) * .9) { // 被屏幕边挤住：绕到朝屏幕中间的那一侧
+        const wx = innerWidth / 2 - ccx, wy = innerHeight / 2 - ccy, wd = Math.hypot(wx, wy) || 1, e2 = Math.min(Math.abs(wx / wd) > 1e-3 ? hw / Math.abs(wx / wd) : 1e9, Math.abs(wy / wd) > 1e-3 ? hh / Math.abs(wy / wd) : 1e9) + R + GAP;
+        [tx, ty] = push(ccx + wx / wd * e2, ccy + wy / wd * e2, R + GAP, wx / wd, wy / wd); tx = clX(tx); ty = clY(ty);
+      }
+      const k = 60, c = 13; vx += (k * (tx - x) - c * vx) * dt; vy += (k * (ty - y) - c * vy) * dt; x += vx * dt; y += vy * dt;
+      // 绝不贴上来：圆边到光标（含 WEN 字）最近也有 FLOOR（80px）
+      [x, y] = push(x, y, R + FLOOR, ux, uy);
+    }
+    const ts = on ? 1 : 0; if (REDUCE) s = ts; else { vs += (170 * (ts - s) - 20 * vs) * dt; s += vs * dt; if (!on && s < .02) { s = 0; vs = 0; } }
+    // 瞳孔
+    const qx = mx - x, qy = my - y, qd = Math.hypot(qx, qy) || 1, mo = Math.min(R - RP - 2, 3 + qd * .05), pl = 1 - Math.exp(-dt * 14);
+    px += (qx / qd * mo - px) * pl; py += (qy / qd * mo - py) * pl;
+    if (++fr % 6 === 0 && s > .01) overText = textUnder(x, y); // 压到文字上就淡到 0.85（每 6 帧查一次）
+    const op = s > .01 ? (overText ? .85 : 1) : 0; if (op !== lastOp) { el.style.opacity = op; lastOp = op; }
+    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${Math.max(0, s).toFixed(3)})`;
+    pu.style.transform = `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0)`;
+  }
+  requestAnimationFrame(tick);
 }
 
 paintMarks();

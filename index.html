@@ -86,6 +86,10 @@ html.hi .hdr>*{animation:hiDown .7s cubic-bezier(.16,1,.3,1) both;animation-dela
 html.hi .hdr>.nav{animation-delay:1240ms}html.hi .hdr>.clock{animation-delay:1330ms}
 html.hi .hero-intro{animation:hiRise .8s cubic-bezier(.16,1,.3,1) both;animation-delay:1300ms}
 html.hi .go{opacity:0}html.hi.hi-go .go{opacity:1}
+/* 内页眼睛：和封面靶心一样大（橙 64.6px / 黄瞳孔 26.6px），跟着鼠标、瞳孔看着鼠标，隔开约 100px（封面不出现） */
+.eye-c{position:fixed;left:0;top:0;z-index:299;width:64.6px;height:64.6px;margin:-32.3px 0 0 -32.3px;border-radius:50%;background:#FF5B2E;pointer-events:none;opacity:0;transition:opacity .2s ease-out;will-change:transform,opacity}
+.eye-c i{position:absolute;left:50%;top:50%;width:26.6px;height:26.6px;margin:-13.3px 0 0 -13.3px;border-radius:50%;background:#FFD23F;will-change:transform}
+@media (hover:none),(pointer:coarse){.eye-c{display:none}}
 .hi-drop{position:absolute;z-index:7;border-radius:50%;background:#FF5B2E;pointer-events:none;display:grid;place-items:center;transform:translate(-50%,-50%);box-shadow:0 10px 24px -8px rgba(8,10,60,.5)}
 .hi-drop i{width:41%;height:41%;border-radius:50%;background:#FFD23F}
 .hi-drop b{position:absolute;color:#fff;font-size:17px;font-weight:800;opacity:0}
@@ -147,11 +151,12 @@ body.light .boom{color:#2B30C8;text-shadow:0 2px 8px rgba(43,48,200,.18)}
 .row .n{font-size:11px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
 .row .t{font-family:var(--hei);font-weight:900;font-size:clamp(16px,1.35vw,21px)}
 .row .y,.index-h span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+ /* 悬停：作品名前面冒出和鼠标一样的红点，名字往右让一让 */
+.row .t{position:relative;transition:padding-left .25s cubic-bezier(.22,1,.36,1)}
+.row .t::before{content:"";position:absolute;left:0;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--red);box-shadow:0 0 0 1px rgba(14,16,70,.35);transform:scale(0);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+@media (hover:hover){.row:hover .t{padding-left:17px}.row:hover .t::before{transform:scale(1)}}
+.row:focus-visible .t{padding-left:17px}.row:focus-visible .t::before{transform:scale(1)}
 .row:hover{color:var(--sun);background:linear-gradient(90deg,rgba(255,255,255,.12),transparent 70%);padding-left:10px}
-.peek{position:fixed;z-index:40;width:min(24vw,320px);pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.85) rotate(-3deg);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.3);box-shadow:0 30px 60px -24px rgba(5,8,60,.6)}
-.peek img{width:100%;height:auto}
-.peek.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-2deg)}
-@media (hover:none),(pointer:coarse){.peek{display:none}}
 
 /* poster wall */
 .wall-h{display:flex;justify-content:space-between;align-items:end;margin-bottom:26px;gap:20px}
@@ -440,7 +445,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
     <div class="wall-h rv"><h2>Wall<small>作品墙</small></h2><span class="tiny" id="wallCount"></span></div>
     <div class="po-grid" id="poGrid"></div>
   </section>
-  <div class="peek" id="peek"><img alt=""></div>
 </main>
 
 <!-- ================= WORK ================= -->
@@ -516,6 +520,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 
 <div class="lb" id="lb" aria-hidden="true"><figure><img alt=""><figcaption></figcaption></figure><button class="x" aria-label="关闭">×</button><button class="pv" aria-label="上一张">←</button><button class="nx" aria-label="下一张">→</button></div>
 <div class="toast" id="toast"></div>
+<div class="eye-c" id="eyeC" aria-hidden="true"><i></i></div>
 <div class="cur" id="cur" aria-hidden="true"><span class="cw" id="curWord">FAN</span><i class="cd"></i></div>
 
 <script src="data.js"></script>
