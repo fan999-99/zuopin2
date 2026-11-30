@@ -77,7 +77,7 @@ addEventListener('hashchange', route);
 const gate = (() => {
   const de = document.documentElement; let opened = false, t = null;
   const isGated = () => de.classList.contains('gated');
-  function lock() { opened = false; clearTimeout(t); $('#hero').classList.remove('gone'); de.classList.add('gated'); if (typeof field !== 'undefined') field.active = true; scrollTo(0, 0); }
+  function lock() { opened = false; clearTimeout(t); $('#hero').classList.remove('gone'); de.classList.add('gated'); if (typeof field !== 'undefined') { field.active = true; if (field.play) field.play(); } scrollTo(0, 0); }
   function unlockForOtherView() { de.classList.remove('gated'); }
   function open() {
     if (opened) return; opened = true; de.classList.remove('gated');
@@ -428,12 +428,13 @@ document.addEventListener('pointerdown', e => {
 });
 
 /* ---------- HOME: hero letters ---------- */
-$('#ftw').innerHTML = [...'FAN WENCAI'].map(c => c === ' ' ? '<span>&nbsp;</span>' : `<span>${c}</span>`).join('');
+$('#ftw').innerHTML = [...'FAN WENCAI'].map((c, i) => c === ' ' ? `<span style="--i:${i}">&nbsp;</span>` : `<span style="--i:${i}">${c}</span>`).join('');
 
 /* ---------- HOME: target field (同心圆靶场) ---------- */
 const field = { active: true };
 (() => {
   const cv = $('#field'), ctx = cv.getContext('2d'), hero = $('#hero');
+  let iT0 = null; const expoOut = k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k), backOut = k => { const c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
   let Wd = 0, Ht = 0, dpr = 1, mx = -999, my = -999, sx = -999, sy = -999, t0 = performance.now(); const booms = [];
   const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); Wd = cv.clientWidth; Ht = cv.clientHeight; cv.width = Wd * dpr; cv.height = Ht * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   size(); addEventListener('resize', size);
@@ -454,7 +455,7 @@ const field = { active: true };
     requestAnimationFrame(draw);
     if (!field.active || !visible) return;
     if (cv.clientWidth !== Wd || cv.clientHeight !== Ht) size();
-    const t = (now - t0) / 1000;
+    const t = (now - t0) / 1000, ip = iT0 == null ? Infinity : now - iT0; // ip：出场动效已经走了多少 ms
     sx += (mx - sx) * .14; sy += (my - sy) * .14; if (mx < -900) { sx = sy = -999; }
     ctx.clearRect(0, 0, Wd, Ht);
     const cx = Wd * (Wd < 700 ? .62 : .7), cy = Ht * .46, gap = Wd < 700 ? 15 : 19, R = Wd < 700 ? 110 : 160;
@@ -463,8 +464,9 @@ const field = { active: true };
     const flow = REDUCE ? 0 : t * 13, n0 = Math.floor(flow / gap), frac = flow - n0 * gap;
     ctx.lineWidth = 1;
     for (let j = 0; ; j++) {
-      const r0 = gap * 1.2 + j * gap + frac; if (r0 > maxR) break;
-      const id = j - n0, fade = j === 0 ? frac / gap : 1;
+      let r0 = gap * 1.2 + j * gap + frac; if (r0 > maxR) break;
+      const id = j - n0; let fade = j === 0 ? frac / gap : 1;
+      if (ip < 1500) { const k = Math.max(0, Math.min(1, (ip - 220 - r0 / maxR * 800) / 700)), e = expoOut(k); if (!k) continue; r0 *= .8 + .2 * e; fade *= k; } // 圆圈从靶心一圈圈荡开
       const seg = Math.max(60, Math.floor(r0 / 4));
       const wave = REDUCE ? 0 : Math.sin(r0 * .045 - t * 2.1) * 2.4;
       ctx.beginPath();
@@ -481,15 +483,16 @@ const field = { active: true };
     }
     // 靶心
     let ox = 0, oy = 0; if (sx > -900) { ox = (sx - cx) * .04; oy = (sy - cy) * .04; }
-    ctx.fillStyle = '#FF5B2E'; ctx.beginPath(); ctx.arc(cx + ox, cy + oy, gap * 1.7, 0, 7); ctx.fill();
-    ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(cx + ox * 1.8, cy + oy * 1.8, gap * .7, 0, 7); ctx.fill();
+    const s1 = ip < 700 ? backOut(Math.min(1, ip / 520)) : 1, s2 = ip < 800 ? backOut(Math.max(0, Math.min(1, (ip - 140) / 480))) : 1; // 靶心弹出来
+    if (s1 > 0) { ctx.fillStyle = '#FF5B2E'; ctx.beginPath(); ctx.arc(cx + ox, cy + oy, gap * 1.7 * s1, 0, 7); ctx.fill(); }
+    if (s2 > 0) { ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(cx + ox * 1.8, cy + oy * 1.8, gap * .7 * s2, 0, 7); ctx.fill(); }
     for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.r += 9; b.a *= .965; if (b.a < .03) booms.splice(i, 1); }
   }
   requestAnimationFrame(draw);
 
   /* 浮出的作品卡（跟着鼠标轨迹冒出来） */
   const box = $('#floats'), POOL = WK.filter(p => !isVideo(p)); let acc = 0, px = null, py = null, lastT = 0, lastIdx = -1;
-  const spawn = (x, y) => {
+  const spawn = (x, y, dropIn) => {
     let i; do { i = Math.floor(Math.random() * POOL.length); } while (i === lastIdx && POOL.length > 1); lastIdx = i; const p = POOL[i];
     const a = document.createElement('a'); a.className = 'fl'; a.href = '#work-' + p.id; a.dataset.cur = 'view'; a.setAttribute('aria-label', '打开作品 ' + p.t);
     const ox = (Math.random() - .5) * 140, oy = (Math.random() - .5) * 110;
@@ -497,6 +500,7 @@ const field = { active: true };
     a.style.left = Math.max(m, Math.min(bw - m, x + ox)) + 'px'; a.style.top = Math.max(m + 90, Math.min(bh - m - 90, y + oy)) + 'px';
     a.style.setProperty('--rot', (Math.random() * 14 - 7).toFixed(1) + 'deg');
     a.innerHTML = `<img src="${imgT(p.imgs[0].k)}" alt=""><div class="ft"><span>${esc(p.t)}</span><span>${esc(p.year || p.type)}</span></div>`;
+    if (dropIn) { a.classList.add('drop'); setTimeout(() => a.classList.remove('drop'), 900); }
     box.appendChild(a); requestAnimationFrame(() => requestAnimationFrame(() => a.classList.add('in')));
     let hold = false, dead = false; const kill = () => { if (dead) return; if (hold) { a._k = setTimeout(kill, 600); return; } dead = true; a.classList.add('out'); setTimeout(() => a.remove(), 700); };
     a.addEventListener('pointerenter', () => { hold = true; }); a.addEventListener('pointerleave', () => { hold = false; });
@@ -513,8 +517,45 @@ const field = { active: true };
   hero.addEventListener('pointerleave', () => { px = py = null; });
   // 触屏：点一下冒一张；打开时先冒三张
   hero.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || e.target.closest('.fl,.go')) return; const b = hero.getBoundingClientRect(); spawn(e.clientX - b.left, e.clientY - b.top); });
-  const intro = () => { [[.3, .42], [.55, .3], [.78, .5]].forEach(([fx, fy], i) => setTimeout(() => { if (box.clientWidth) spawn(box.clientWidth * fx, box.clientHeight * fy); }, 500 + i * 380)); };
-  intro();
+  const SPOTS = [[.3, .42], [.55, .3], [.78, .5]];
+  const intro = () => { SPOTS.forEach(([fx, fy], i) => setTimeout(() => { if (box.clientWidth) spawn(box.clientWidth * fx, box.clientHeight * fy); }, 500 + i * 380)); };
+  /* 出场动效：靶心弹出 → 圆圈荡开 → FAN WENCAI 逐字从下往上露出 → 导航/简介/时间淡入 → 靶心分出一颗落到下面变成 ↓ → 三张作品卡落下摆正
+     点击 / 滚轮 / 按键 / 触摸 任意一下就直接跳到最终画面；减少动态效果时不播 */
+  const de = document.documentElement; let timers = [], drop = null, dropAnim = null, playing = false, first = true;
+  const later = (f, ms) => timers.push(setTimeout(f, ms));
+  function finish() {
+    if (!playing) return; playing = false; timers.forEach(clearTimeout); timers = [];
+    iT0 = null; if (dropAnim) dropAnim.cancel(); if (drop) drop.remove(); drop = dropAnim = null;
+    de.classList.remove('hi', 'hi-go'); ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => removeEventListener(ev, finish, true));
+    const left = pending.splice(0); left.forEach(f => f(false));
+  }
+  let pending = [];
+  field.play = () => {
+    if (REDUCE) { de.classList.remove('hi'); if (first) intro(); first = false; return; }
+    first = false; if (playing) finish();
+    playing = true; de.classList.remove('hi-go'); void de.offsetWidth; de.classList.add('hi'); iT0 = performance.now();
+    $$('.fl', box).forEach(x => x.remove());
+    ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, finish, { capture: true, passive: true }));
+    // 靶心分出来的一颗：落到底部变成「看作品」的 ↓ 圆
+    later(() => {
+      const hb = hero.getBoundingClientRect(), g = $('#toNext b').getBoundingClientRect(), mob = hb.width < 700;
+      const sx0 = hb.width * (mob ? .62 : .7), sy0 = hb.height * .46, d0 = (mob ? 15 : 19) * 3.4, tx = g.left + g.width / 2 - hb.left, ty = g.top + g.height / 2 - hb.top;
+      drop = document.createElement('div'); drop.className = 'hi-drop'; drop.innerHTML = '<i></i><b>↓</b>'; hero.appendChild(drop);
+      const mx = sx0 + (tx - sx0) * .35, my = sy0 + (ty - sy0) * .2;
+      dropAnim = drop.animate([
+        { left: sx0 + 'px', top: sy0 + 'px', width: d0 + 'px', height: d0 + 'px', offset: 0 },
+        { left: mx + 'px', top: (sy0 - 26) + 'px', width: d0 * .8 + 'px', height: d0 * .8 + 'px', offset: .28, easing: 'cubic-bezier(.55,0,.75,.2)' },
+        { left: tx + 'px', top: ty + 'px', width: '36px', height: '30px', offset: .86, easing: 'cubic-bezier(.2,.8,.3,1)' },
+        { left: tx + 'px', top: ty + 'px', width: '34px', height: '34px', offset: 1 }
+      ], { duration: 720, easing: 'linear', fill: 'forwards' });
+      $('i', drop).animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1)', opacity: 1, offset: .5 }, { transform: 'scale(0)', opacity: 0 }], { duration: 720, fill: 'forwards' });
+      $('b', drop).animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 720, fill: 'forwards' });
+      dropAnim.onfinish = () => { de.classList.add('hi-go'); if (drop) drop.remove(); drop = dropAnim = null; };
+    }, 1480);
+    // 三张作品卡落到原来的位置，带一点旋转回正
+    SPOTS.forEach(([fx, fy], i) => { const f = anim => { if (box.clientWidth) spawn(box.clientWidth * fx, box.clientHeight * fy, anim); }; pending.push(f); later(() => { pending.splice(pending.indexOf(f), 1); f(true); }, 1950 + i * 230); });
+    later(() => { playing = true; finish(); }, 3100);
+  };
   // 封面是一道门：滚轮 / 触控板 / 手指滑 / 键盘都不动，只有点「看作品」才进去（和参考站一样）
   $('#toNext').addEventListener('click', e => { e.stopPropagation(); gate.open(); });
 })();

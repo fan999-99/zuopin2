@@ -10,6 +10,7 @@
 <meta property="og:description" content="海报、插画、AI 电商产品、网站。">
 <meta property="og:image" content="img/w/posters-01.webp">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<script>/* 首页出场动效：脚本跑之前先把出场前的状态挂上，避免先闪一下最终画面 */if((!location.hash||location.hash==="#home")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("hi")</script>
 <link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:'FanDisplay';src:url(fonts/display.woff2) format('woff2');font-weight:900;font-display:swap}
@@ -75,6 +76,20 @@ body.light .logo .ti::before{color:#2B30C8}
 @media (hover:none),(pointer:coarse){.cur{display:none!important}}
 
 /* ---------- HOME hero ---------- */
+/* ---------- HOME hero 出场动效（html.hi 期间；结束后摘掉 class，回到原样） ---------- */
+@keyframes hiUp{from{transform:translateY(135%)}to{transform:none}}
+@keyframes hiDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes hiRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+html.hi .ftw{clip-path:inset(-60% -4% 0 -4%)}
+html.hi .ftw span{animation:hiUp .95s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(650ms + var(--i,0) * 55ms)}
+html.hi .hdr>*{animation:hiDown .7s cubic-bezier(.16,1,.3,1) both;animation-delay:1150ms}
+html.hi .hdr>.nav{animation-delay:1240ms}html.hi .hdr>.clock{animation-delay:1330ms}
+html.hi .hero-intro{animation:hiRise .8s cubic-bezier(.16,1,.3,1) both;animation-delay:1300ms}
+html.hi .go{opacity:0}html.hi.hi-go .go{opacity:1}
+.hi-drop{position:absolute;z-index:7;border-radius:50%;background:#FF5B2E;pointer-events:none;display:grid;place-items:center;transform:translate(-50%,-50%);box-shadow:0 10px 24px -8px rgba(8,10,60,.5)}
+.hi-drop i{width:41%;height:41%;border-radius:50%;background:#FFD23F}
+.hi-drop b{position:absolute;color:#fff;font-size:17px;font-weight:800;opacity:0}
+
 html.gated,html.gated body{overflow:hidden;overscroll-behavior:none}
 .hero.gone{display:none}
 .hero{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -92,6 +107,7 @@ html.gated,html.gated body{overflow:hidden;overscroll-behavior:none}
 .floats{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
 .fl{position:absolute;width:clamp(130px,11.5vw,180px);pointer-events:auto;display:block;color:#2B30C8;
   transform:translate(-50%,-50%) rotate(var(--rot)) scale(.55);opacity:0;transition:transform .55s cubic-bezier(.25,1.7,.45,1),opacity .35s}
+.fl.drop{transform:translate(-50%,calc(-50% - 90px)) rotate(calc(var(--rot) + 10deg)) scale(.92);transition:transform .8s cubic-bezier(.34,1.56,.64,1),opacity .3s}
 .fl.in{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot)) scale(1)}
 .fl.out{opacity:0;transform:translate(-50%,calc(-50% - 30px)) rotate(var(--rot)) scale(.9);transition:transform .7s ease-in,opacity .6s}
 .fl img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;display:block;background:var(--paper2);box-shadow:0 18px 34px -16px rgba(8,10,60,.55)}
