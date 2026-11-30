@@ -1,0 +1,20 @@
+{
+  "name": "fanwc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "樊文财作品集：公开站点与作品管理后台",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test --test-concurrency=1 test/api.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "multer": "^2.0.2",
+    "sharp": "^0.35.6"
+  }
+}
