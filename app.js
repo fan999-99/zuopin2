@@ -143,7 +143,6 @@ const WALL_EXTRA = [
   { k: 'wall-05-zeiss-np-promo', w: 1054, h: 1492, t: '蔡司NP', cap: '电影镜头活动促销套装' },
 ];
 WALL_EXTRA.forEach(x => WALL.push({ p: { t: x.t, type: '' }, im: { url: `img/w/${x.k}.webp`, thumb: `img/t/${x.k}.webp`, w: x.w, h: x.h, cap: x.cap }, j: 0 }));
-$('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
 (() => {
   const g = $('#poGrid'); let nCols = 0;
   const lay = () => {
