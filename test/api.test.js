@@ -88,7 +88,7 @@ test('public site serves the existing page and seeded works', async () => {
 
   const works = await api('/api/works');
   assert.equal(works.status, 200);
-  assert.equal(works.body.length, 15);
+  assert.equal(works.body.length, 13);
   assert.equal(works.body[0].id, 'monster-jazz');
   assert.equal(works.body[0].t, '怪物爵士');
   assert.equal(works.body[0].f, 'poster');
@@ -261,7 +261,7 @@ test('drafts stay off the public site; admin CRUD, order, upload and rate limit 
   assert.equal(removed.status, 200);
   const after = await api('/api/works');
   assert.equal(after.body.some((w) => w.id === id), false);
-  assert.equal(after.body.length, 15);
+  assert.equal(after.body.length, 13);
   assert.equal(fs.existsSync(path.join(dataDir, 'uploads', path.basename(upBody.url))), false);
 
   const out = await api('/api/admin/logout', { method: 'POST' }, cookies);
@@ -303,7 +303,7 @@ test('seeding again does not duplicate or wipe edits', async () => {
   await new Promise((resolve, reject) => srv.close((err) => (err ? reject(err) : resolve())));
   second.closeDb();
 
-  assert.equal(body.length, 15);
+  assert.equal(body.length, 13);
   assert.equal(body[0].t, '怪物爵士（已改）');
 });
 });

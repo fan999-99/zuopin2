@@ -134,6 +134,15 @@ WK.forEach((p, i) => { // 和作品页一致：海报 / 插画 / AI电商产品
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
 WK.forEach(p => { if (!p.imgs || !p.imgs.length) return; (p.f === 'ecom' ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => WALL.push({ p, im, j })); }); // 首页作品墙不放网站 / 游戏 H5 截图；AI电商产品只放主图
+/* 作品墙额外画面：只放首页作品墙末尾（不进作品页、作品索引、详情页、网站），不走 /api/works，静态写在这里，GitHub Pages 也能用。标题 / 说明只用海报上印的字。 */
+const WALL_EXTRA = [
+  { k: 'wall-01-zeiss-nano-prime', w: 838, h: 1877, t: 'ZEISS Nano Prime', cap: '以光为笔 为电影而生' },
+  { k: 'wall-02-zeiss-supreme-prime', w: 837, h: 1879, t: 'ZEISS Supreme Prime', cap: '以光为笔 为电影而生' },
+  { k: 'wall-03-leica-m11', w: 880, h: 1788, t: 'Leica M11', cap: 'A legend. Reinvented.' },
+  { k: 'wall-04-leica-see-the-world', w: 878, h: 1790, t: 'Leica', cap: 'See the world. Feel the moment.' },
+  { k: 'wall-05-zeiss-np-promo', w: 1054, h: 1492, t: '蔡司NP', cap: '电影镜头活动促销套装' },
+];
+WALL_EXTRA.forEach(x => WALL.push({ p: { t: x.t, type: '' }, im: { url: `img/w/${x.k}.webp`, thumb: `img/t/${x.k}.webp`, w: x.w, h: x.h, cap: x.cap }, j: 0 }));
 $('#wallCount').textContent = `${WALL.length} 张画面 · 点开看大图`;
 (() => {
   const g = $('#poGrid'); let nCols = 0;
@@ -582,9 +591,9 @@ if (FINE) {
   let still; document.addEventListener('pointermove', () => { clearTimeout(still); still = setTimeout(() => cur.style.setProperty('--r', '0deg'), 120); }, { passive: true });
 }
 
-/* ---------- 内页眼睛（封面以外的所有页面，和封面靶心一样大）：瞳孔一直看着鼠标；跟着鼠标走，靠近就往后退，隔开约 100px，最近 80px，不贴上来 ---------- */
+/* ---------- 内页眼睛（封面以外的所有页面，和封面靶心一样大）：瞳孔一直看着鼠标；跟着鼠标走，靠近就往后退，隔开约 130px，最近 110px，不贴上来 ---------- */
 if (FINE) {
-  const el = $('#eyeC'), pu = $('i', el), cur = $('#cur'), de = document.documentElement, R = 32.3, RP = 13.3, GAP = 100, FLOOR = 80;
+  const el = $('#eyeC'), pu = $('i', el), cur = $('#cur'), de = document.documentElement, R = 32.3, RP = 13.3, GAP = 130, FLOOR = 110;
   let mx = null, my = null, x = 0, y = 0, vx = 0, vy = 0, s = 0, vs = 0, px = 0, py = 0, on = false, born = false, last = 0;
   let fr = 0, overText = false, lastOp = -1;
   // 圆心 + 四周 4 个点：命中的元素里有没有真正的文字（文字的 range 矩形盖住这个点）；光标 / 眼睛都是 pointer-events:none，不会被命中
@@ -633,7 +642,7 @@ if (FINE) {
         [tx, ty] = push(ccx + wx / wd * e2, ccy + wy / wd * e2, R + GAP, wx / wd, wy / wd); tx = clX(tx); ty = clY(ty);
       }
       const k = 60, c = 13; vx += (k * (tx - x) - c * vx) * dt; vy += (k * (ty - y) - c * vy) * dt; x += vx * dt; y += vy * dt;
-      // 绝不贴上来：圆边到光标（含 WEN 字）最近也有 FLOOR（80px）
+      // 绝不贴上来：圆边到光标（含 WEN 字）最近也有 FLOOR（110px）
       [x, y] = push(x, y, R + FLOOR, ux, uy);
     }
     const ts = on ? 1 : 0; if (REDUCE) s = ts; else { vs += (170 * (ts - s) - 20 * vs) * dt; s += vs * dt; if (!on && s < .02) { s = 0; vs = 0; } }
