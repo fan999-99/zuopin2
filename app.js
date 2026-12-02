@@ -257,8 +257,10 @@ function renderProject(id) {
     : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${first.cap ? `<figcaption class="tiny">(01) ${esc(first.cap)}</figcaption>` : ''}</figure></section>${links}`;
   const rest = !first || isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs ? p.imgs.length : 0;
+  // 网站作品只从「网站」进来，不在作品列表里；海报 / 插画 / AI电商产品仍回到作品页
+  const back = p.f === 'interactive' ? { href: '#web', label: '返回网站' } : { href: '#work', label: '全部作品' };
   v.innerHTML = `<div class="p-top">
-      <a class="p-back" href="#work">← 全部作品</a>
+      <a class="p-back" href="${back.href}">← ${back.label}</a>
       <h1>${esc(p.t)}</h1>
       <p class="p-sub">${esc(p.type)} — ${CAT[p.f]}</p>
       <div class="p-meta"><div><span>类型</span>${esc(p.type)}</div><div><span>分区</span>${CAT[p.f]}</div><div><span>年份</span>${p.year || '—'}</div><div><span>${isVideo(p) ? '形式' : '画面'}</span>${isVideo(p) ? '宣传视频 + 网站 / 互动' : n + ' 张' + (n > 1 ? '（系列）' : '')}</div></div>
