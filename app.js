@@ -11,7 +11,7 @@ const W = WORKS;
 /* 分类（作品索引 + 分类页）：海报 / 插画|书籍 / 网页 / AI产品。书籍作品在后台按「插画」分区上传，类型写「书籍」 */
 const CATS = [
   { k: 'poster', en: 'Poster', zh: '海报', f: 'poster', rw: 3.7, intro: '海报作品，一个系列算一件。点开看全部画面和说明。' },
-  { k: 'illust', en: 'Illustration | Book', enH: 'Illustration<br><i class="pp"></i>Book', zh: '插画|书籍', f: 'illust', rw: 5.9, intro: '插画和书籍作品，一个系列算一件。点开看全部画面和说明。' },
+  { k: 'illust', en: 'Artwork', zh: '插画|书籍', f: 'illust', rw: 4.6, intro: '插画和书籍作品，一个系列算一件。点开看全部画面和说明。' },
   { k: 'web', en: 'Web', zh: '网页', f: 'interactive', rw: 2.6, intro: '品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。', href: '#web' },
   { k: 'ai', en: 'AI Product', zh: 'AI产品', f: 'ecom', rw: 5.75, intro: '' }
 ];
@@ -84,7 +84,7 @@ function route() {
   paintMarks();
   document.title = v === 'cat' ? CATK[cid].zh + ' — FAN 樊文财' : v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', web: '网页 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
-  if (v === 'home') { if (curView !== h || !gate.isOpen()) gate.lock(); } else gate.unlockForOtherView();
+  if (v === 'home') { if (!gate.consumeIndex() && (curView !== h || !gate.isOpen())) gate.lock(); } else gate.unlockForOtherView();
   curView = h; field.active = v === 'home' && !gate.isOpen();
   closeLB(); observe();
   if (v !== 'web') $$('#webList video').forEach(x => x.pause());
@@ -119,7 +119,22 @@ const gate = (() => {
   });
   // 已经在首页时再点「首页」/ logo：回到锁住的封面
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#home"]'); if (!a) return; if ((location.hash || '#home') === '#home') { e.preventDefault(); lock(); } });
-  return { lock, open, unlockForOtherView, isOpen: () => opened };
+  // 分类页「返回作品」：回到首页作品索引（封面已收起，直接落在索引，不用再点「看作品」）
+  let intendIndex = false;
+  function markIndex() { intendIndex = true; }
+  function openToIndex() {
+    opened = true; clearTimeout(t); de.classList.remove('gated');
+    $('#hero').classList.add('gone'); if (typeof field !== 'undefined') field.active = false;
+    const jump = () => { const el = $('#indexSec'); if (!el) return; scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 10)); };
+    jump(); requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
+  }
+  function consumeIndex() { if (!intendIndex) return false; intendIndex = false; openToIndex(); return true; }
+  document.addEventListener('click', e => {
+    if (e.button && e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('#catBack')) markIndex();
+  }, true);
+  return { lock, open, unlockForOtherView, isOpen: () => opened, markIndex, consumeIndex };
 })();
 
 /* ---------- header bg on scroll ---------- */

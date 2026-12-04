@@ -163,7 +163,6 @@ body.light .boom{color:#2B30C8;text-shadow:0 2px 8px rgba(43,48,200,.18)}
 .crow .n{font-size:11px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums;padding-top:.9em}
 .crow .en{position:relative;display:inline-block;font-family:var(--disp);font-weight:900;font-size:clamp(44px,7vw,112px);line-height:.86;letter-spacing:-.045em;transition:padding-left .25s cubic-bezier(.22,1,.36,1)}
 .crow .en sup{font-family:var(--sans);font-size:clamp(12px,1.1vw,16px);font-weight:700;letter-spacing:0;line-height:1;vertical-align:top;margin-left:.3em;color:var(--red);position:relative;top:.2em}
-.pp{display:inline-block;width:.12em;height:.7em;background:currentColor;margin-right:.2em;vertical-align:baseline}
 .crow .zh{display:block;font-family:var(--hei);font-weight:900;font-size:clamp(16px,1.7vw,26px);line-height:1.2;letter-spacing:.04em;margin-top:.5em}
 .crow .en::before{content:"";position:absolute;left:0;top:.43em;width:.13em;height:.13em;margin-top:-.065em;border-radius:50%;background:var(--red);box-shadow:0 0 0 1px rgba(14,16,70,.35);transform:scale(0);transition:transform .25s cubic-bezier(.22,1,.36,1)}
 @media (hover:hover){.crow:hover .en{padding-left:.26em}.crow:hover .en::before{transform:scale(1)}}
@@ -300,6 +299,8 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .web-item .p-body .more a{border-bottom:2px solid var(--red);padding-bottom:2px}
 .web-item .p-body .more a:hover{color:var(--red)}
 /* ---------- CATEGORY · 分类页（和「网站」页同一个页头，作品一排两个） ---------- */
+.cat-top{padding:110px var(--pad) 0}
+.cat-top .work-head{padding-top:0;padding-left:0;padding-right:0}
 .cat-head h1{--cw:calc((100vw - 2 * var(--pad)) * 7 / 12 - 20px);font-size:min(clamp(76px,13vw,230px),calc(var(--cw) / var(--rw,3)))}
 .cat-head h1 small{font-size:.2em}
 .cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:clamp(40px,6vw,90px);padding:20px var(--pad) 120px;align-items:start}
@@ -499,9 +500,12 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 
 <!-- ================= CATEGORY · 分类页 ================= -->
 <main id="v-cat" class="view">
-  <div class="work-head web-head cat-head">
-    <h1 id="catH1"><span id="catEn"></span><sup id="catCount"></sup><small id="catZh"></small></h1>
-    <div class="side" id="catSide"></div>
+  <div class="cat-top">
+    <a class="p-back" href="#home" id="catBack">← 返回作品</a>
+    <div class="work-head web-head cat-head">
+      <h1 id="catH1"><span id="catEn"></span><sup id="catCount"></sup><small id="catZh"></small></h1>
+      <div class="side" id="catSide"></div>
+    </div>
   </div>
   <div class="cgrid" id="catGrid"></div>
 </main>
