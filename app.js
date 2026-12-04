@@ -10,10 +10,10 @@ const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive
 const W = WORKS;
 /* 分类（作品索引 + 分类页）：海报 / 插画|书籍 / 网页 / AI产品。书籍作品在后台按「插画」分区上传，类型写「书籍」 */
 const CATS = [
-  { k: 'poster', en: 'Poster', zh: '海报', f: 'poster', rw: 3.7, intro: '海报作品，一个系列算一件。点开看全部画面和说明。' },
-  { k: 'illust', en: 'Artwork', zh: '插画|书籍', f: 'illust', rw: 4.6, intro: '插画和书籍作品，一个系列算一件。点开看全部画面和说明。' },
-  { k: 'web', en: 'Web', zh: '网页', f: 'interactive', rw: 2.6, intro: '品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。', href: '#web' },
-  { k: 'ai', en: 'AI Product', zh: 'AI产品', f: 'ecom', rw: 5.75, intro: '' }
+  { k: 'web', en: 'Web', zh: '网页', f: 'interactive', href: '#web' },
+  { k: 'poster', en: 'Poster', zh: '海报', f: 'poster', filter: 'poster' },
+  { k: 'illust', en: 'Artwork', zh: '插画|书籍', f: 'illust', filter: 'illust' },
+  { k: 'ai', en: 'AI Product', zh: 'AI产品', f: 'ecom', filter: 'ecom' }
 ];
 const catWorks = c => {
   const L = W.filter(p => p.f === c.f && p.imgs && p.imgs[0]);
@@ -22,7 +22,7 @@ const catWorks = c => {
   const legacy = L.map(p => p.id).slice().sort().join() === ids.slice().sort().join();
   return legacy ? ids.map(id => L.find(p => p.id === id)) : L;
 };
-let lastList = ''; // 刚才是从哪个列表页点进作品的（作品页 / 分类页 / 网站页），详情页的返回按钮据此回去
+let pendingFilter = null; // 从首页索引或旧的 #cat-* 进来时，作品页要预先选中的筛选
 const WK = W.filter(p => p.f !== 'interactive'); // 作品页：网站 / 互动作品已移到「网站」
 const imgBig = im => im.url, imgSmall = im => im.thumb || im.url;
 const isVideo = p => !!p.video;
@@ -66,25 +66,27 @@ function paintMarks() {
 
 /* ---------- router ---------- */
 const views = { home: 'v-home', work: 'v-work', web: 'v-web', about: 'v-about' };
-const CATK = Object.fromEntries(CATS.filter(c => !c.href).map(c => [c.k, c])); // 网页直接用原来的「网页」页（一件一排，带视频预览），不走两列分类页
 let curView = '';
 function route() {
   const h = (location.hash || '#home').slice(1);
-  if (h === 'cat-web') { location.replace('#web'); return; }
-  let v = 'home', pid = null, cid = null;
-  if (views[h]) v = h; else if (h.startsWith('work-')) { pid = h.slice(5); v = W.find(p => p.id === pid) ? 'project' : 'work'; } else if (h.startsWith('cat-') && CATK[h.slice(4)]) { cid = h.slice(4); v = 'cat'; }
+  if (h.startsWith('cat-')) { // 旧分类页书签：网页去 #web，其余去作品页并选中对应筛选
+    const k = h.slice(4), c = CATS.find(x => x.k === k);
+    if (c && c.href) { location.replace(c.href); return; }
+    if (c && c.filter) { pendingFilter = c.filter; location.replace('#work'); return; }
+  }
+  let v = 'home', pid = null;
+  if (views[h]) v = h; else if (h.startsWith('work-')) { pid = h.slice(5); v = W.find(p => p.id === pid) ? 'project' : 'work'; }
   $$('.view').forEach(x => x.classList.remove('on'));
   if (v === 'project') renderProject(pid);
-  if (v === 'cat') renderCat(cid);
-  $(v === 'project' ? '#v-project' : v === 'cat' ? '#v-cat' : '#' + views[v]).classList.add('on');
-  $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v === 'cat' ? (cid === 'web' ? 'web' : 'work') : v)));
-  document.body.classList.toggle('light', v === 'project' || v === 'web' || v === 'cat');
-  $('meta[name=theme-color]').content = v === 'project' || v === 'web' || v === 'cat' ? '#FFFFFF' : '#2B30C8';
-  if (v === 'work' || v === 'web' || v === 'cat') lastList = h;
+  $(v === 'project' ? '#v-project' : '#' + views[v]).classList.add('on');
+  $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v)));
+  document.body.classList.toggle('light', v === 'project' || v === 'web');
+  $('meta[name=theme-color]').content = v === 'project' || v === 'web' ? '#FFFFFF' : '#2B30C8';
   paintMarks();
-  document.title = v === 'cat' ? CATK[cid].zh + ' — FAN 樊文财' : v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', web: '网页 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
+  document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', web: '网页 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
-  if (v === 'home') { if (!gate.consumeIndex() && (curView !== h || !gate.isOpen())) gate.lock(); } else gate.unlockForOtherView();
+  if (v === 'work' && pendingFilter) { const f = pendingFilter; pendingFilter = null; setWorkFilter(f); }
+  if (v === 'home') { if (curView !== h || !gate.isOpen()) gate.lock(); } else gate.unlockForOtherView();
   curView = h; field.active = v === 'home' && !gate.isOpen();
   closeLB(); observe();
   if (v !== 'web') $$('#webList video').forEach(x => x.pause());
@@ -92,6 +94,14 @@ function route() {
   const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'off');
 }
 addEventListener('hashchange', route);
+document.addEventListener('click', e => {
+  if (e.button && e.button !== 0) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest('a[data-filter]');
+  if (!a) return;
+  pendingFilter = a.dataset.filter;
+  if ((location.hash || '') === '#work') { setWorkFilter(pendingFilter); pendingFilter = null; }
+}, true);
 
 /* ---------- 首页封面锁定：点「看作品」才进入，进入后封面收起，回首页（导航 / logo）再锁上 ---------- */
 const gate = (() => {
@@ -119,22 +129,7 @@ const gate = (() => {
   });
   // 已经在首页时再点「首页」/ logo：回到锁住的封面
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#home"]'); if (!a) return; if ((location.hash || '#home') === '#home') { e.preventDefault(); lock(); } });
-  // 分类页「返回作品」：回到首页作品索引（封面已收起，直接落在索引，不用再点「看作品」）
-  let intendIndex = false;
-  function markIndex() { intendIndex = true; }
-  function openToIndex() {
-    opened = true; clearTimeout(t); de.classList.remove('gated');
-    $('#hero').classList.add('gone'); if (typeof field !== 'undefined') field.active = false;
-    const jump = () => { const el = $('#indexSec'); if (!el) return; scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 10)); };
-    jump(); requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
-  }
-  function consumeIndex() { if (!intendIndex) return false; intendIndex = false; openToIndex(); return true; }
-  document.addEventListener('click', e => {
-    if (e.button && e.button !== 0) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (e.target.closest && e.target.closest('#catBack')) markIndex();
-  }, true);
-  return { lock, open, unlockForOtherView, isOpen: () => opened, markIndex, consumeIndex };
+  return { lock, open, unlockForOtherView, isOpen: () => opened };
 })();
 
 /* ---------- header bg on scroll ---------- */
@@ -160,7 +155,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-copy
 /* ---------- HOME: index（悬停时作品名前冒出红点，见 CSS） ---------- */
 const idx = $('#index');
 CATS.forEach((c, i) => { // 分类：英文大字 + 中文 + 橙色件数；悬停变色 + 红点（见 CSS）
-  const r = document.createElement('a'); r.className = 'crow'; r.href = c.href || '#cat-' + c.k; r.dataset.cur = 'view'; r.setAttribute('aria-label', `${c.en} ${c.zh}，${catWorks(c).length} 件`);
+  const r = document.createElement('a'); r.className = 'crow'; r.href = c.href || '#work'; r.dataset.cur = 'view'; if (c.filter) r.dataset.filter = c.filter;
+  r.setAttribute('aria-label', `${c.en} ${c.zh}，${catWorks(c).length} 件`);
   r.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t"><span class="en">${c.enH || esc(c.en)}<sup>(${catWorks(c).length})</sup></span><span class="zh">${esc(c.zh)}</span></span>`;
   idx.appendChild(r);
 });
@@ -221,6 +217,7 @@ let tx0 = null; lb.addEventListener('touchstart', e => { tx0 = e.touches[0].clie
 lb.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; if (Math.abs(dx) > 50) { e.preventDefault(); step(dx < 0 ? 1 : -1); } tx0 = null; });
 
 /* ---------- WORK grid ---------- */
+let setWorkFilter = () => {};
 const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 3, 160], [9, 4, 0], [2, 5, 0], [8, 4, 100], [1, 6, 0], [8, 5, 60], [2, 4, 0], [7, 6, 40]];
 (() => {
   const g = $('#grid'); const LIST = WK.filter(p => p.imgs && p.imgs[0]); $('#workCount').textContent = '(' + LIST.length + ')';
@@ -270,11 +267,17 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
     stay.forEach(c => { const a0 = before.get(c), b1 = c.getBoundingClientRect(), dx = a0.left - b1.left, dy = a0.top - b1.top; if (Math.abs(dx) + Math.abs(dy) < 1) return; c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)' }); });
     entering.forEach((c, i) => c.animate([{ opacity: 0, transform: 'scale(.82) translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 160 + Math.min(i, 6) * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
   };
+  const selectFilter = f => {
+    const b = $(`#filters button[data-f="${f}"]`); if (!b) return;
+    if (b.classList.contains('on')) return;
+    $$('#filters button').forEach(x => x.classList.toggle('on', x === b));
+    applyFilter(f);
+  };
   $('#filters').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.classList.contains('on')) return;
-    $$('#filters button').forEach(x => x.classList.toggle('on', x === b));
-    applyFilter(b.dataset.f);
+    selectFilter(b.dataset.f);
   });
+  setWorkFilter = selectFilter;
 })();
 
 /* ---------- PROJECT ---------- */
@@ -291,13 +294,8 @@ function renderProject(id) {
     : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${first.cap ? `<figcaption class="tiny">(01) ${esc(first.cap)}</figcaption>` : ''}</figure></section>${links}`;
   const rest = !first || isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs ? p.imgs.length : 0;
-  // 网站作品只从「网站」进来，不在作品列表里；海报 / 插画 / AI电商产品仍回到作品页
-  // 从作品页进来就回作品页；从分类页进来、或直接打开链接，就回该作品所在的分类页（网站作品直接打开仍回网站页）
-  const mine = CATS.find(c => c.f === p.f);
-  const back = lastList === 'work' && p.f !== 'interactive' ? { href: '#work', label: '全部作品' }
-    : lastList === 'web' && p.f === 'interactive' ? { href: '#web', label: '返回网页' }
-    : lastList === 'cat-' + mine.k ? { href: '#cat-' + mine.k, label: '返回' + mine.zh }
-    : p.f === 'interactive' ? { href: '#web', label: '返回网页' } : { href: '#cat-' + mine.k, label: '返回' + mine.zh };
+  // 网站作品只从「网页」进来，不在作品列表里；海报 / 插画 / AI电商产品仍回到作品页（筛选保持离开前的状态）
+  const back = p.f === 'interactive' ? { href: '#web', label: '返回网页' } : { href: '#work', label: '全部作品' };
   v.innerHTML = `<div class="p-top">
       <a class="p-back" href="${back.href}">← ${back.label}</a>
       <h1>${esc(p.t)}</h1>
@@ -326,19 +324,6 @@ function extraHTML(p) {
   return `<section class="rx"><div class="label rv"><b>(02)</b> 色彩搭配</div><div class="rx-c rv"><div class="sw">${sw}</div><div class="bar">${bar}</div></div></section>
     <section class="rx"><div class="label rv"><b>(03)</b> 元素提取</div><div class="rx-c rv"><div class="eg" style="--c:${c}">${els}</div>${X.cr ? `<p class="cr">${esc(X.cr)}</p>` : ''}</div></section>
     <section class="rx"><div class="label rv"><b>(04)</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${X.so.url}" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
-}
-
-/* ---------- CATEGORY · 分类页：作品一排两个，卡片样式和作品页一样 ---------- */
-function renderCat(k) {
-  const c = CATK[k], L = catWorks(c);
-  const h1 = $('#catH1'); h1.style.setProperty('--rw', c.rw);
-  $('#catEn').innerHTML = c.enH || esc(c.en); $('#catCount').textContent = '(' + L.length + ')'; $('#catZh').textContent = c.zh;
-  $('#catSide').innerHTML = (c.intro ? `<p>${esc(c.intro)}</p>` : '');
-  $('#catGrid').innerHTML = L.length ? L.map((p, i) => {
-    const im = p.imgs[0], tag = p.f === 'illust' && p.type === '书籍' ? '书籍' : CAT[p.f];
-    return `<a class="card rv" href="#work-${p.id}" data-cur="view"><div class="ph${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${esc(imgBig(im))}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${p.imgs.length > 1 && !isVideo(p) ? `<span class="cnt">×${p.imgs.length}</span>` : ''}</div>
-      <div class="cap"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(p.t)}</h3><span class="tg">${tag}</span></div><div class="sub">${esc(p.type)}${p.year ? ' · ' + p.year : ''}</div></a>`;
-  }).join('') : '<div class="c-empty rv"><i></i><span>作品整理中</span></div>';
 }
 
 /* ---------- WEB · 网站：芬达 / Bose / 元素诀（复用作品页的视频 + 按钮 + 说明样式，点进对应作品页） ---------- */

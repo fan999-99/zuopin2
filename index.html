@@ -50,7 +50,6 @@ body.light .logo .ti::before{color:#2B30C8}
 .logo .ti::after{color:#FF5B2E;clip-path:inset(0 0 calc(100% - .29em) 0)}
 .nav{display:flex;gap:22px;font-size:13.5px;font-weight:600}
 .nav a{position:relative;padding:2px 0;transition:color .2s}
-.nav a sup{font-size:9px;margin-right:3px;color:var(--mute);font-weight:500}
 .nav a:hover{color:var(--sun)}body.light .nav a:hover{color:var(--red)}
 .nav a.on::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--sun) 0 33%,var(--red) 0 66%,var(--pink) 0)}
 .clock{justify-self:end;text-align:right;font-size:11px;line-height:1.5;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -298,15 +297,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .web-item .p-body .more{grid-column:4/11;font-size:13px;font-weight:700;margin-top:6px}
 .web-item .p-body .more a{border-bottom:2px solid var(--red);padding-bottom:2px}
 .web-item .p-body .more a:hover{color:var(--red)}
-/* ---------- CATEGORY · 分类页（和「网站」页同一个页头，作品一排两个） ---------- */
-.cat-top{padding:110px var(--pad) 0}
-.cat-top .work-head{padding-top:0;padding-left:0;padding-right:0}
-.cat-head h1{--cw:calc((100vw - 2 * var(--pad)) * 7 / 12 - 20px);font-size:min(clamp(76px,13vw,230px),calc(var(--cw) / var(--rw,3)))}
-.cat-head h1 small{font-size:.2em}
-.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:clamp(40px,6vw,90px);padding:20px var(--pad) 120px;align-items:start}
-.cgrid .card{grid-column:auto;margin-top:0}
-.c-empty{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:clamp(40px,7vw,96px) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-family:var(--hei);font-weight:900;font-size:clamp(20px,2.2vw,32px);color:var(--mute)}
-.c-empty i{width:.5em;height:.5em;border-radius:50%;background:var(--red);flex:none}
 .next{display:block;padding:50px var(--pad) 60px;border-top:1px solid var(--line);transition:background .3s}
 .next h3{font-family:var(--hei);font-weight:900;font-size:clamp(40px,7vw,110px);line-height:1;margin-top:8px;transition:transform .5s var(--ease)}
 .next:hover{background:var(--paper2)}.next:hover h3{transform:translateX(18px);color:var(--red)}
@@ -389,8 +379,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   .index-h .c2,.row .c2{display:none}
 }
 @media (max-width:860px){
-  .cat-head h1{--cw:calc(100vw - 2 * var(--pad))}
-  .cgrid{grid-template-columns:1fr;row-gap:44px}
   .cidx-h,.crow{grid-template-columns:28px minmax(0,1fr);gap:12px}
   .hdr{grid-template-columns:auto 1fr;gap:12px;padding:12px var(--pad)}
   .clock{display:none}
@@ -441,10 +429,10 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <header class="hdr">
   <a href="#home" class="logo" aria-label="FAN 樊文财 首页"><span class="lw">FANwenca<span class="ti">i</span></span></a>
   <nav class="nav" aria-label="主导航">
-    <a href="#home" data-r="home"><sup>01</sup>首页</a>
-    <a href="#work" data-r="work"><sup>02</sup>作品</a>
-    <a href="#web" data-r="web"><sup>03</sup>网页</a>
-    <a href="#about" data-r="about"><sup>04</sup>关于</a>
+    <a href="#home" data-r="home">首页</a>
+    <a href="#work" data-r="work">作品</a>
+    <a href="#web" data-r="web">网页</a>
+    <a href="#about" data-r="about">关于</a>
   </nav>
   <div class="clock" id="clock">四川 · 北京时间<br><b>--:--</b></div>
 </header>
@@ -496,18 +484,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
     <div class="side"><p>品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。</p></div>
   </div>
   <div id="webList"></div>
-</main>
-
-<!-- ================= CATEGORY · 分类页 ================= -->
-<main id="v-cat" class="view">
-  <div class="cat-top">
-    <a class="p-back" href="#home" id="catBack">← 返回作品</a>
-    <div class="work-head web-head cat-head">
-      <h1 id="catH1"><span id="catEn"></span><sup id="catCount"></sup><small id="catZh"></small></h1>
-      <div class="side" id="catSide"></div>
-    </div>
-  </div>
-  <div class="cgrid" id="catGrid"></div>
 </main>
 
 <!-- ================= PROJECT ================= -->
