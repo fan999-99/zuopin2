@@ -5,9 +5,24 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FINE = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CAT = { poster: '海报', illust: '插画', ecom: 'AI电商产品', interactive: '网站' };
+const CAT = { poster: '海报', illust: '插画', ecom: 'AI电商产品', interactive: '网页' };
 const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive: '#5ED6B0' };
 const W = WORKS;
+/* 分类（作品索引 + 分类页）：海报 / 插画|书籍 / 网页 / AI产品。书籍作品在后台按「插画」分区上传，类型写「书籍」 */
+const CATS = [
+  { k: 'poster', en: 'Poster', zh: '海报', f: 'poster', rw: 3.7, intro: '海报作品，一个系列算一件。点开看全部画面和说明。' },
+  { k: 'illust', en: 'Illustration | Book', enH: 'Illustration<br><i class="pp"></i>Book', zh: '插画|书籍', f: 'illust', rw: 5.9, intro: '插画和书籍作品，一个系列算一件。点开看全部画面和说明。' },
+  { k: 'web', en: 'Web', zh: '网页', f: 'interactive', rw: 2.6, intro: '品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。', href: '#web' },
+  { k: 'ai', en: 'AI Product', zh: 'AI产品', f: 'ecom', rw: 5.75, intro: '' }
+];
+const catWorks = c => {
+  const L = W.filter(p => p.f === c.f && p.imgs && p.imgs[0]);
+  if (c.k !== 'web') return L;
+  const ids = ['fanta', 'bose', 'yuansu-jue']; // 和「网站」页同一个顺序（后台没调过顺序时）
+  const legacy = L.map(p => p.id).slice().sort().join() === ids.slice().sort().join();
+  return legacy ? ids.map(id => L.find(p => p.id === id)) : L;
+};
+let lastList = ''; // 刚才是从哪个列表页点进作品的（作品页 / 分类页 / 网站页），详情页的返回按钮据此回去
 const WK = W.filter(p => p.f !== 'interactive'); // 作品页：网站 / 互动作品已移到「网站」
 const imgBig = im => im.url, imgSmall = im => im.thumb || im.url;
 const isVideo = p => !!p.video;
@@ -51,19 +66,23 @@ function paintMarks() {
 
 /* ---------- router ---------- */
 const views = { home: 'v-home', work: 'v-work', web: 'v-web', about: 'v-about' };
+const CATK = Object.fromEntries(CATS.filter(c => !c.href).map(c => [c.k, c])); // 网页直接用原来的「网页」页（一件一排，带视频预览），不走两列分类页
 let curView = '';
 function route() {
   const h = (location.hash || '#home').slice(1);
-  let v = 'home', pid = null;
-  if (views[h]) v = h; else if (h.startsWith('work-')) { pid = h.slice(5); v = W.find(p => p.id === pid) ? 'project' : 'work'; }
+  if (h === 'cat-web') { location.replace('#web'); return; }
+  let v = 'home', pid = null, cid = null;
+  if (views[h]) v = h; else if (h.startsWith('work-')) { pid = h.slice(5); v = W.find(p => p.id === pid) ? 'project' : 'work'; } else if (h.startsWith('cat-') && CATK[h.slice(4)]) { cid = h.slice(4); v = 'cat'; }
   $$('.view').forEach(x => x.classList.remove('on'));
   if (v === 'project') renderProject(pid);
-  $(v === 'project' ? '#v-project' : '#' + views[v]).classList.add('on');
-  $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v)));
-  document.body.classList.toggle('light', v === 'project' || v === 'web');
-  $('meta[name=theme-color]').content = v === 'project' || v === 'web' ? '#FFFFFF' : '#2B30C8';
+  if (v === 'cat') renderCat(cid);
+  $(v === 'project' ? '#v-project' : v === 'cat' ? '#v-cat' : '#' + views[v]).classList.add('on');
+  $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v === 'cat' ? (cid === 'web' ? 'web' : 'work') : v)));
+  document.body.classList.toggle('light', v === 'project' || v === 'web' || v === 'cat');
+  $('meta[name=theme-color]').content = v === 'project' || v === 'web' || v === 'cat' ? '#FFFFFF' : '#2B30C8';
+  if (v === 'work' || v === 'web' || v === 'cat') lastList = h;
   paintMarks();
-  document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', web: '网站 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
+  document.title = v === 'cat' ? CATK[cid].zh + ' — FAN 樊文财' : v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', web: '网页 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
   if (v === 'home') { if (curView !== h || !gate.isOpen()) gate.lock(); } else gate.unlockForOtherView();
   curView = h; field.active = v === 'home' && !gate.isOpen();
@@ -125,9 +144,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-copy
 
 /* ---------- HOME: index（悬停时作品名前冒出红点，见 CSS） ---------- */
 const idx = $('#index');
-WK.forEach((p, i) => { // 和作品页一致：海报 / 插画 / AI电商产品
-  const r = document.createElement('a'); r.className = 'row'; r.href = '#work-' + p.id; r.dataset.cur = 'view';
-  r.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(p.t)}</span><span class="c1">${esc(p.type)}</span><span class="c2">${CAT[p.f]}</span><span class="y">${p.year || '—'}</span>`;
+CATS.forEach((c, i) => { // 分类：英文大字 + 中文 + 橙色件数；悬停变色 + 红点（见 CSS）
+  const r = document.createElement('a'); r.className = 'crow'; r.href = c.href || '#cat-' + c.k; r.dataset.cur = 'view'; r.setAttribute('aria-label', `${c.en} ${c.zh}，${catWorks(c).length} 件`);
+  r.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t"><span class="en">${c.enH || esc(c.en)}<sup>(${catWorks(c).length})</sup></span><span class="zh">${esc(c.zh)}</span></span>`;
   idx.appendChild(r);
 });
 
@@ -258,7 +277,12 @@ function renderProject(id) {
   const rest = !first || isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs ? p.imgs.length : 0;
   // 网站作品只从「网站」进来，不在作品列表里；海报 / 插画 / AI电商产品仍回到作品页
-  const back = p.f === 'interactive' ? { href: '#web', label: '返回网站' } : { href: '#work', label: '全部作品' };
+  // 从作品页进来就回作品页；从分类页进来、或直接打开链接，就回该作品所在的分类页（网站作品直接打开仍回网站页）
+  const mine = CATS.find(c => c.f === p.f);
+  const back = lastList === 'work' && p.f !== 'interactive' ? { href: '#work', label: '全部作品' }
+    : lastList === 'web' && p.f === 'interactive' ? { href: '#web', label: '返回网页' }
+    : lastList === 'cat-' + mine.k ? { href: '#cat-' + mine.k, label: '返回' + mine.zh }
+    : p.f === 'interactive' ? { href: '#web', label: '返回网页' } : { href: '#cat-' + mine.k, label: '返回' + mine.zh };
   v.innerHTML = `<div class="p-top">
       <a class="p-back" href="${back.href}">← ${back.label}</a>
       <h1>${esc(p.t)}</h1>
@@ -287,6 +311,19 @@ function extraHTML(p) {
   return `<section class="rx"><div class="label rv"><b>(02)</b> 色彩搭配</div><div class="rx-c rv"><div class="sw">${sw}</div><div class="bar">${bar}</div></div></section>
     <section class="rx"><div class="label rv"><b>(03)</b> 元素提取</div><div class="rx-c rv"><div class="eg" style="--c:${c}">${els}</div>${X.cr ? `<p class="cr">${esc(X.cr)}</p>` : ''}</div></section>
     <section class="rx"><div class="label rv"><b>(04)</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${X.so.url}" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
+}
+
+/* ---------- CATEGORY · 分类页：作品一排两个，卡片样式和作品页一样 ---------- */
+function renderCat(k) {
+  const c = CATK[k], L = catWorks(c);
+  const h1 = $('#catH1'); h1.style.setProperty('--rw', c.rw);
+  $('#catEn').innerHTML = c.enH || esc(c.en); $('#catCount').textContent = '(' + L.length + ')'; $('#catZh').textContent = c.zh;
+  $('#catSide').innerHTML = (c.intro ? `<p>${esc(c.intro)}</p>` : '');
+  $('#catGrid').innerHTML = L.length ? L.map((p, i) => {
+    const im = p.imgs[0], tag = p.f === 'illust' && p.type === '书籍' ? '书籍' : CAT[p.f];
+    return `<a class="card rv" href="#work-${p.id}" data-cur="view"><div class="ph${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${esc(imgBig(im))}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${p.imgs.length > 1 && !isVideo(p) ? `<span class="cnt">×${p.imgs.length}</span>` : ''}</div>
+      <div class="cap"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(p.t)}</h3><span class="tg">${tag}</span></div><div class="sub">${esc(p.type)}${p.year ? ' · ' + p.year : ''}</div></a>`;
+  }).join('') : '<div class="c-empty rv"><i></i><span>作品整理中</span></div>';
 }
 
 /* ---------- WEB · 网站：芬达 / Bose / 元素诀（复用作品页的视频 + 按钮 + 说明样式，点进对应作品页） ---------- */
@@ -323,7 +360,7 @@ $('#abTitle').innerHTML = esc(ME.title).replace('你好，', '你好，<br>').re
 const contacts = ME.contacts || [];
 const ctl = c => c.href ? `<a href="${esc(c.href)}" data-cur="link">${esc(c.value)}</a>` : `<button data-copy="${esc(c.value)}" data-label="${esc(c.label)}" data-cur="link">${esc(c.value)}</button>`;
 $('#ncBack').insertAdjacentHTML('afterbegin', `<div class="ph"><img class="av" src="${ME.avatar}" alt="樊文财" loading="lazy"><b>FAN<br>WEN<br>CAI</b></div><h4>樊文财</h4><p class="role">视觉传达设计</p><dl>${contacts.map(c => `<dt>${esc(c.label)}</dt><dd>${ctl(c)}</dd>`).join('')}</dl>`);
-$('#cv').innerHTML = ME.sections.map(s => `<div class="${s.h === '项目经验' ? 'wide' : ''}"><h5><b>${esc(s.h)}</b></h5><ul>${(s.items || []).map(it => `<li><span>${esc(it.date)}</span><span>${esc(it.text)}</span></li>`).join('')}${(s.body || []).map(t => `<li class="p"><span>${esc(t)}</span></li>`).join('')}</ul></div>`).join('')
+$('#cv').innerHTML = ME.sections.map(s => `<div class="${s.h === '项目经验' ? 'wide' : ''}"><h5><b>${esc(s.h)}</b></h5><ul>${(s.items || []).map(it => `<li><span>${esc(it.date)}</span><span>${it.desc ? `<b class="pt">${esc(it.text)}</b><em class="pd">${esc(it.desc)}</em>` : esc(it.text)}</span></li>`).join('')}${(s.body || []).map(t => `<li class="p"><span>${typeof t === 'object' ? `<b class="pt" style="display:inline">${esc(t.label)}：</b>${esc(t.text)}` : esc(t)}</span></li>`).join('')}</ul></div>`).join('')
   + `<div class="wide"><h5><b>擅长</b></h5><div class="skills" style="margin-top:14px">${(ME.skills || []).map(t => `<span>${esc(t)}</span>`).join('')}</div></div>`;
 $('#ways').innerHTML = contacts.map(c => c.href
   ? `<a class="way" href="${esc(c.href)}" data-cur="link"><span>${esc(c.label)}</span><strong>${esc(c.value)}</strong><em>点了发邮件 ↗</em></a>`

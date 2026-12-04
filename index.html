@@ -157,6 +157,18 @@ body.light .boom{color:#2B30C8;text-shadow:0 2px 8px rgba(43,48,200,.18)}
 @media (hover:hover){.row:hover .t{padding-left:17px}.row:hover .t::before{transform:scale(1)}}
 .row:focus-visible .t{padding-left:17px}.row:focus-visible .t::before{transform:scale(1)}
 .row:hover{color:var(--sun);background:linear-gradient(90deg,rgba(255,255,255,.12),transparent 70%);padding-left:10px}
+/* 作品索引 · 分类（英文大字 + 中文 + 橙色件数，悬停沿用上面的变色 + 红点） */
+.cidx-h,.crow{grid-template-columns:44px minmax(0,1fr)}
+.crow{display:grid;gap:24px;align-items:start;padding:clamp(16px,1.7vw,24px) 0 clamp(14px,1.5vw,20px);border-bottom:1px solid var(--line);position:relative;transition:color .15s,background .2s,padding .3s var(--ease)}
+.crow .n{font-size:11px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums;padding-top:.9em}
+.crow .en{position:relative;display:inline-block;font-family:var(--disp);font-weight:900;font-size:clamp(44px,7vw,112px);line-height:.86;letter-spacing:-.045em;transition:padding-left .25s cubic-bezier(.22,1,.36,1)}
+.crow .en sup{font-family:var(--sans);font-size:clamp(12px,1.1vw,16px);font-weight:700;letter-spacing:0;line-height:1;vertical-align:top;margin-left:.3em;color:var(--red);position:relative;top:.2em}
+.pp{display:inline-block;width:.12em;height:.7em;background:currentColor;margin-right:.2em;vertical-align:baseline}
+.crow .zh{display:block;font-family:var(--hei);font-weight:900;font-size:clamp(16px,1.7vw,26px);line-height:1.2;letter-spacing:.04em;margin-top:.5em}
+.crow .en::before{content:"";position:absolute;left:0;top:.43em;width:.13em;height:.13em;margin-top:-.065em;border-radius:50%;background:var(--red);box-shadow:0 0 0 1px rgba(14,16,70,.35);transform:scale(0);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+@media (hover:hover){.crow:hover .en{padding-left:.26em}.crow:hover .en::before{transform:scale(1)}}
+.crow:focus-visible .en{padding-left:.26em}.crow:focus-visible .en::before{transform:scale(1)}
+.crow:hover{color:var(--sun);background:linear-gradient(90deg,rgba(255,255,255,.12),transparent 70%);padding-left:10px}
 
 /* poster wall */
 .wall-h{display:flex;justify-content:space-between;align-items:end;margin-bottom:26px;gap:20px}
@@ -287,6 +299,13 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .web-item .p-body .more{grid-column:4/11;font-size:13px;font-weight:700;margin-top:6px}
 .web-item .p-body .more a{border-bottom:2px solid var(--red);padding-bottom:2px}
 .web-item .p-body .more a:hover{color:var(--red)}
+/* ---------- CATEGORY · 分类页（和「网站」页同一个页头，作品一排两个） ---------- */
+.cat-head h1{--cw:calc((100vw - 2 * var(--pad)) * 7 / 12 - 20px);font-size:min(clamp(76px,13vw,230px),calc(var(--cw) / var(--rw,3)))}
+.cat-head h1 small{font-size:.2em}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(16px,2vw,28px);row-gap:clamp(40px,6vw,90px);padding:20px var(--pad) 120px;align-items:start}
+.cgrid .card{grid-column:auto;margin-top:0}
+.c-empty{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:clamp(40px,7vw,96px) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-family:var(--hei);font-weight:900;font-size:clamp(20px,2.2vw,32px);color:var(--mute)}
+.c-empty i{width:.5em;height:.5em;border-radius:50%;background:var(--red);flex:none}
 .next{display:block;padding:50px var(--pad) 60px;border-top:1px solid var(--line);transition:background .3s}
 .next h3{font-family:var(--hei);font-weight:900;font-size:clamp(40px,7vw,110px);line-height:1;margin-top:8px;transition:transform .5s var(--ease)}
 .next:hover{background:var(--paper2)}.next:hover h3{transform:translateX(18px);color:var(--red)}
@@ -340,6 +359,8 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .cv li{list-style:none;display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
 .cv li span:first-child{font-size:11.5px;color:var(--mute);padding-top:2px;font-variant-numeric:tabular-nums}
 .cv li.p{grid-template-columns:1fr}
+.cv li .pt{display:block;font-weight:700}
+.cv li .pd{display:block;font-style:normal;font-size:12.5px;line-height:1.7;color:var(--mute);margin-top:2px}
 .cv li.p span:first-child{font-size:14px;color:var(--ink);padding-top:0}
 .cv .wide{grid-column:1/-1}
 .skills{display:flex;flex-wrap:wrap;gap:10px}
@@ -367,6 +388,9 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   .index-h .c2,.row .c2{display:none}
 }
 @media (max-width:860px){
+  .cat-head h1{--cw:calc(100vw - 2 * var(--pad))}
+  .cgrid{grid-template-columns:1fr;row-gap:44px}
+  .cidx-h,.crow{grid-template-columns:28px minmax(0,1fr);gap:12px}
   .hdr{grid-template-columns:auto 1fr;gap:12px;padding:12px var(--pad)}
   .clock{display:none}
   .nav{justify-self:end;gap:14px;font-size:13px}
@@ -418,7 +442,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   <nav class="nav" aria-label="主导航">
     <a href="#home" data-r="home"><sup>01</sup>首页</a>
     <a href="#work" data-r="work"><sup>02</sup>作品</a>
-    <a href="#web" data-r="web"><sup>03</sup>网站</a>
+    <a href="#web" data-r="web"><sup>03</sup>网页</a>
     <a href="#about" data-r="about"><sup>04</sup>关于</a>
   </nav>
   <div class="clock" id="clock">四川 · 北京时间<br><b>--:--</b></div>
@@ -438,7 +462,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 
   <section class="sec" id="indexSec" style="padding-top:clamp(50px,6vw,90px)">
     <div class="label rv"><b>(01)</b> 作品索引</div>
-    <div class="index rv" id="index"><div class="index-h"><span>No.</span><span>作品</span><span class="c1">类型</span><span class="c2">分区</span><span>年份</span></div></div>
+    <div class="index rv" id="index"><div class="index-h cidx-h"><span>No.</span><span>分类</span></div></div>
   </section>
 
   <section class="sec" style="padding-top:clamp(30px,4vw,60px)">
@@ -467,10 +491,19 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <!-- ================= WEB · 网站 ================= -->
 <main id="v-web" class="view">
   <div class="work-head web-head">
-    <h1>Web<sup id="webCount"></sup><small>网站</small></h1>
+    <h1>Web<sup id="webCount"></sup><small>网页</small></h1>
     <div class="side"><p>品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。</p></div>
   </div>
   <div id="webList"></div>
+</main>
+
+<!-- ================= CATEGORY · 分类页 ================= -->
+<main id="v-cat" class="view">
+  <div class="work-head web-head cat-head">
+    <h1 id="catH1"><span id="catEn"></span><sup id="catCount"></sup><small id="catZh"></small></h1>
+    <div class="side" id="catSide"></div>
+  </div>
+  <div class="cgrid" id="catGrid"></div>
 </main>
 
 <!-- ================= PROJECT ================= -->
