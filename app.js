@@ -10,7 +10,7 @@ const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive
 const W = WORKS;
 /* 分类（作品索引 + 分类页）：海报 / 插画|书籍 / 网页 / AI产品。书籍作品在后台按「插画」分区上传，类型写「书籍」 */
 const CATS = [
-  { k: 'web', en: 'Web', zh: '网页', f: 'interactive', href: '#web' },
+  { k: 'web', en: 'Web', zh: '网页', f: 'interactive', filter: 'web' },
   { k: 'poster', en: 'Poster', zh: '海报', f: 'poster', filter: 'poster' },
   { k: 'illust', en: 'Artwork', zh: '插画|书籍', f: 'illust', filter: 'illust' },
   { k: 'ai', en: 'AI Product', zh: 'AI产品', f: 'ecom', filter: 'ecom' }
@@ -65,11 +65,12 @@ function paintMarks() {
 }
 
 /* ---------- router ---------- */
-const views = { home: 'v-home', work: 'v-work', web: 'v-web', about: 'v-about' };
+const views = { home: 'v-home', work: 'v-work', about: 'v-about' };
 let curView = '';
 function route() {
   const h = (location.hash || '#home').slice(1);
-  if (h.startsWith('cat-')) { // 旧分类页书签：网页去 #web，其余去作品页并选中对应筛选
+  if (h === 'web') { pendingFilter = 'web'; location.replace('#work'); return; } // 旧「网页」页书签：去作品页并选中「网页」
+  if (h.startsWith('cat-')) { // 旧分类页书签：去作品页并选中对应筛选
     const k = h.slice(4), c = CATS.find(x => x.k === k);
     if (c && c.href) { location.replace(c.href); return; }
     if (c && c.filter) { pendingFilter = c.filter; location.replace('#work'); return; }
@@ -80,16 +81,16 @@ function route() {
   if (v === 'project') renderProject(pid);
   $(v === 'project' ? '#v-project' : '#' + views[v]).classList.add('on');
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v)));
-  document.body.classList.toggle('light', v === 'project' || v === 'web');
-  $('meta[name=theme-color]').content = v === 'project' || v === 'web' ? '#FFFFFF' : '#2B30C8';
+  document.body.classList.toggle('light', v === 'project');
+  $('meta[name=theme-color]').content = v === 'project' ? '#FFFFFF' : '#2B30C8';
   paintMarks();
-  document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', web: '网页 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
+  document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
   if (v === 'work' && pendingFilter) { const f = pendingFilter; pendingFilter = null; setWorkFilter(f); }
   if (v === 'home') { if (curView !== h || !gate.isOpen()) gate.lock(); } else gate.unlockForOtherView();
   curView = h; field.active = v === 'home' && !gate.isOpen();
   closeLB(); observe();
-  if (v !== 'web') $$('#webList video').forEach(x => x.pause());
+  if (v !== 'work') $$('#webList video').forEach(x => x.pause());
   if (typeof lanyard !== 'undefined') { if (v === 'about') requestAnimationFrame(() => lanyard.drop()); else lanyard.stop(); }
   const cr = $('#cur'); if (cr) cr.classList.remove('c-link', 'off');
 }
@@ -216,11 +217,19 @@ addEventListener('keydown', e => { if (!lb.classList.contains('on')) return; if 
 let tx0 = null; lb.addEventListener('touchstart', e => { tx0 = e.touches[0].clientX; }, { passive: true });
 lb.addEventListener('touchend', e => { if (tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; if (Math.abs(dx) > 50) { e.preventDefault(); step(dx < 0 ? 1 : -1); } tx0 = null; });
 
+/* ---------- 网页作品：原来的三件网站作品，数据顺序是元素诀 / Bose / 芬达，页面上按芬达 / Bose / 元素诀排。一旦在后台调整过顺序或新加了网站作品，就改用后台排序。 ---------- */
+const WEB = (() => {
+  const interactive = W.filter(p => p.f === 'interactive');
+  const legacy = ['yuansu-jue', 'bose', 'fanta'];
+  const untouched = interactive.length === legacy.length && interactive.every((p, i) => p.id === legacy[i]);
+  return untouched ? ['fanta', 'bose', 'yuansu-jue'].map(id => interactive.find(p => p.id === id)) : interactive;
+})();
+
 /* ---------- WORK grid ---------- */
 let setWorkFilter = () => {};
 const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 3, 160], [9, 4, 0], [2, 5, 0], [8, 4, 100], [1, 6, 0], [8, 5, 60], [2, 4, 0], [7, 6, 40]];
 (() => {
-  const g = $('#grid'); const LIST = WK.filter(p => p.imgs && p.imgs[0]); $('#workCount').textContent = '(' + LIST.length + ')';
+  const g = $('#grid'); const LIST = WEB.concat(WK).filter(p => p.imgs && p.imgs[0]); $('#workCount').textContent = '(' + LIST.length + ')'; // 「全部」也包含网页作品，排在最前
   LIST.forEach((p, i) => {
     const L = LAYOUT[i % LAYOUT.length], im = p.imgs[0];
     const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = p.f; a.dataset.cur = 'view';
@@ -247,14 +256,28 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
   };
   const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  /* 左上角大标题跟着筛选走：全部 Work / 网页 Web / 海报 Poster / 插画 Artwork / AI电商产品 AI Product */
+  const TITLES = { all: ['Work', '作品', 3.5], web: ['Web', '网页', 2.6], poster: ['Poster', '海报', 3.7], illust: ['Artwork', '插画|书籍', 4.6], ecom: ['AI Product', 'AI产品', 5.75] };
+  const INTRO = { web: '品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。' };
+  const introEl = $('#workIntro'), introAll = introEl.textContent, enEl = $('#workEn'), zhEl = $('#workZh'), h1 = enEl.parentElement;
+  const setTitle = (f, anim) => {
+    const T = TITLES[f] || TITLES.all;
+    enEl.textContent = T[0]; zhEl.textContent = T[1]; h1.style.setProperty('--rw', T[2]); introEl.textContent = INTRO[f] || introAll;
+    if (!anim || RM()) return;
+    const kf = [{ opacity: 0, transform: 'translateY(.22em) scale(.97)' }, { opacity: 1, transform: 'none' }], o = { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.2)' };
+    enEl.animate(kf, o); zhEl.animate(kf, { ...o, delay: 80, fill: 'backwards' });
+  };
+  const wl = $('#webList'), webN = cards.filter(c => c.dataset.f === 'interactive').length;
+  const showWeb = my => { if (my !== tok) return; g.classList.add('nogrid'); wl.classList.add('on'); observe(); if (!RM()) wl.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' }); };
   const applyFilter = async f => {
-    const my = ++tok, match = c => f === 'all' || c.dataset.f === f;
-    countTo(cards.filter(match).length);
+    const toWeb = f === 'web', my = ++tok, match = c => f === 'all' || (!toWeb && c.dataset.f === f);
+    wl.classList.remove('on'); if (!toWeb) g.classList.remove('nogrid'); setTitle(f, true);
+    countTo(toWeb ? webN : cards.filter(match).length);
     const vis = cards.filter(c => !c.classList.contains('gone'));
     const first = new Map(vis.map(c => [c, c.getBoundingClientRect()]));
     cards.forEach(c => c.getAnimations().forEach(x => x.cancel()));
     const leaving = vis.filter(c => !match(c)), entering = cards.filter(c => c.classList.contains('gone') && match(c));
-    if (RM()) { leaving.forEach(c => c.classList.add('gone')); entering.forEach(c => { c.classList.remove('gone'); c.classList.add('seen'); }); relayout(); return; }
+    if (RM()) { leaving.forEach(c => c.classList.add('gone')); entering.forEach(c => { c.classList.remove('gone'); c.classList.add('seen'); }); relayout(); if (toWeb) showWeb(my); return; }
     if (leaving.length) {
       const inView = leaving.filter(c => { const r = first.get(c); return r.bottom > 0 && r.top < innerHeight; });
       inView.forEach((c, i) => c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.82) translateY(14px)', filter: 'blur(2px)' }], { duration: 340, delay: Math.min(i, 5) * 45, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }));
@@ -266,6 +289,7 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
     relayout();
     stay.forEach(c => { const a0 = before.get(c), b1 = c.getBoundingClientRect(), dx = a0.left - b1.left, dy = a0.top - b1.top; if (Math.abs(dx) + Math.abs(dy) < 1) return; c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)' }); });
     entering.forEach((c, i) => c.animate([{ opacity: 0, transform: 'scale(.82) translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 160 + Math.min(i, 6) * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+    if (toWeb) showWeb(my);
   };
   const selectFilter = f => {
     const b = $(`#filters button[data-f="${f}"]`); if (!b) return;
@@ -295,9 +319,9 @@ function renderProject(id) {
   const rest = !first || isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs ? p.imgs.length : 0;
   // 网站作品只从「网页」进来，不在作品列表里；海报 / 插画 / AI电商产品仍回到作品页（筛选保持离开前的状态）
-  const back = p.f === 'interactive' ? { href: '#web', label: '返回网页' } : { href: '#work', label: '全部作品' };
+  const back = p.f === 'interactive' ? { href: '#work', label: '返回网页', filter: 'web' } : { href: '#work', label: '全部作品' };
   v.innerHTML = `<div class="p-top">
-      <a class="p-back" href="${back.href}">← ${back.label}</a>
+      <a class="p-back" href="${back.href}"${back.filter ? ` data-filter="${back.filter}"` : ''}>← ${back.label}</a>
       <h1>${esc(p.t)}</h1>
       <p class="p-sub">${esc(p.type)} — ${CAT[p.f]}</p>
       <div class="p-meta"><div><span>类型</span>${esc(p.type)}</div><div><span>分区</span>${CAT[p.f]}</div><div><span>年份</span>${p.year || '—'}</div><div><span>${isVideo(p) ? '形式' : '画面'}</span>${isVideo(p) ? '宣传视频 + 网站 / 互动' : n + ' 张' + (n > 1 ? '（系列）' : '')}</div></div>
@@ -328,12 +352,6 @@ function extraHTML(p) {
 
 /* ---------- WEB · 网站：芬达 / Bose / 元素诀（复用作品页的视频 + 按钮 + 说明样式，点进对应作品页） ---------- */
 (() => {
-  // 原来的三件网站作品，数据顺序是元素诀 / Bose / 芬达，页面上按芬达 / Bose / 元素诀排。一旦在后台调整过顺序或新加了网站作品，就改用后台排序。
-  const interactive = W.filter(p => p.f === 'interactive');
-  const legacy = ['yuansu-jue', 'bose', 'fanta'];
-  const untouched = interactive.length === legacy.length && interactive.every((p, i) => p.id === legacy[i]);
-  const WEB = untouched ? ['fanta', 'bose', 'yuansu-jue'].map(id => interactive.find(p => p.id === id)) : interactive;
-  $('#webCount').textContent = '(' + WEB.length + ')';
   $('#webList').innerHTML = WEB.map((p, i) => {
     const im = p.imgs && p.imgs[0];
     const media = !im ? '' : p.video

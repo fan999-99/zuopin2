@@ -70,7 +70,9 @@ body.light .logo .ti::before{color:#2B30C8}
 .cur.on{opacity:1}.cur.off{opacity:0!important}
 .cur .cw{display:inline-block;font-family:var(--disp);font-weight:900;font-size:22px;line-height:1;letter-spacing:-.03em;color:#fff;text-shadow:0 0 1px rgba(14,16,70,.9),0 0 1px rgba(14,16,70,.9),0 2px 6px rgba(10,14,90,.35)}
 .cur .cd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:2px;vertical-align:1px;box-shadow:0 0 0 1px rgba(14,16,70,.35)}
-.cur.c-link{--s:1.18}
+.cur.c-link{--s:1.4}
+.cur .cd{transform-origin:0 50%;transition:transform .35s var(--boing)}
+.cur.c-link .cd{transform:scale(1.3)}
 @media (hover:hover) and (pointer:fine){html,body,*{cursor:none!important}video,iframe{cursor:auto!important}}
 @media (hover:none),(pointer:coarse){.cur{display:none!important}}
 
@@ -281,7 +283,10 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .rx .cr{font-size:10.5px;line-height:1.6;color:var(--mute);margin-top:26px;word-break:break-word}
 .rx .so img{width:100%;height:auto;box-shadow:0 26px 50px -30px rgba(20,24,110,.5)}
 /* ---------- WEB · 网站 ---------- */
-.web-head h1 sup{color:var(--red)}
+.grid.nogrid{display:none}#webList{display:none}#webList.on{display:block}
+/* 作品页大标题：跟着筛选换英文，按字数缩到一行放得下（「全部」的 Work 保持原来的大小） */
+#v-work .work-head h1{--cw:calc((100vw - 2 * var(--pad)) * 7 / 12 - 20px);font-size:min(clamp(76px,13vw,230px),calc(var(--cw) / var(--rw,3.5)))}
+#v-work .work-head h1 span{display:inline-block}
 .web-item{padding-bottom:clamp(70px,9vw,130px)}
 .web-item .p-hero{background:transparent;padding-top:0}
 .wb-media{display:block;position:relative;background:#000;overflow:hidden}
@@ -293,10 +298,10 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .wb-media .wb-go{position:absolute;right:14px;bottom:14px;font-size:11px;font-weight:700;background:var(--sun);color:#2B30C8;padding:3px 10px;border-radius:20px}
 .web-item .p-body{padding-top:clamp(36px,4.5vw,64px);padding-bottom:0}
 .web-item .p-body h3{grid-column:4/11;font-family:var(--hei);font-weight:900;font-size:clamp(26px,2.6vw,40px);line-height:1.15}
-.web-item .p-body h3 a:hover{color:var(--red)}
+.web-item .p-body h3 a:hover{color:var(--sun)}
 .web-item .p-body .more{grid-column:4/11;font-size:13px;font-weight:700;margin-top:6px}
 .web-item .p-body .more a{border-bottom:2px solid var(--red);padding-bottom:2px}
-.web-item .p-body .more a:hover{color:var(--red)}
+.web-item .p-body .more a:hover{color:var(--sun)}
 .next{display:block;padding:50px var(--pad) 60px;border-top:1px solid var(--line);transition:background .3s}
 .next h3{font-family:var(--hei);font-weight:900;font-size:clamp(40px,7vw,110px);line-height:1;margin-top:8px;transition:transform .5s var(--ease)}
 .next:hover{background:var(--paper2)}.next:hover h3{transform:translateX(18px);color:var(--red)}
@@ -379,6 +384,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   .index-h .c2,.row .c2{display:none}
 }
 @media (max-width:860px){
+  #v-work .work-head h1{--cw:calc(100vw - 2 * var(--pad))}
   .cidx-h,.crow{grid-template-columns:28px minmax(0,1fr);gap:12px}
   .hdr{grid-template-columns:auto 1fr;gap:12px;padding:12px var(--pad)}
   .clock{display:none}
@@ -431,7 +437,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   <nav class="nav" aria-label="主导航">
     <a href="#home" data-r="home">首页</a>
     <a href="#work" data-r="work">作品</a>
-    <a href="#web" data-r="web">网页</a>
     <a href="#about" data-r="about">关于</a>
   </nav>
   <div class="clock" id="clock">四川 · 北京时间<br><b>--:--</b></div>
@@ -463,11 +468,12 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <!-- ================= WORK ================= -->
 <main id="v-work" class="view">
   <div class="work-head">
-    <h1>Work<sup id="workCount"></sup><small>作品</small></h1>
+    <h1><span id="workEn">Work</span><sup id="workCount"></sup><small id="workZh">作品</small></h1>
     <div class="side">
-      <p>海报、插画和 AI 电商产品，一个系列算一件。点开看全部画面和说明。</p>
+      <p id="workIntro">海报、插画和 AI 电商产品，一个系列算一件。点开看全部画面和说明。</p>
       <div class="filters" id="filters">
         <button data-f="all" class="on">全部</button>
+        <button data-f="web">网页</button>
         <button data-f="poster">海报</button>
         <button data-f="illust">插画</button>
         <button data-f="ecom">AI电商产品</button>
@@ -475,14 +481,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
     </div>
   </div>
   <div class="grid" id="grid"></div>
-</main>
-
-<!-- ================= WEB · 网站 ================= -->
-<main id="v-web" class="view">
-  <div class="work-head web-head">
-    <h1>Web<sup id="webCount"></sup><small>网页</small></h1>
-    <div class="side"><p>品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。</p></div>
-  </div>
   <div id="webList"></div>
 </main>
 
