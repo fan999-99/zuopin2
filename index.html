@@ -260,6 +260,25 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .p-body .txt{grid-column:4/11;font-size:15.5px;line-height:1.95}
 .p-body .tags{grid-column:4/11;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .p-body .tags span{font-size:11.5px;font-weight:700;border:1px solid var(--ink);border-radius:20px;padding:2px 11px}
+/* 案例长文（作品说明里用 ## 分节） */
+.p-body.cs{padding-top:clamp(36px,4.5vw,64px);padding-bottom:0;border-top:1px solid var(--line);margin:clamp(40px,5vw,72px) var(--pad) 0;padding-left:0;padding-right:0}
+.p-body.cs .label{grid-column:1/4;font-size:13px;font-weight:700;position:sticky;top:96px;align-self:start}
+.p-body.cs.cs-tags{border-top:0;margin-top:20px;padding-top:0}
+.cs-c{grid-column:4/12;min-width:0;font-size:15.5px;line-height:1.95}
+.cs-c>*+*{margin-top:22px}
+.cs-c p{max-width:46em}
+.cs-c h4{font-family:var(--hei);font-weight:900;font-size:clamp(20px,1.8vw,26px);line-height:1.25;margin-top:44px}
+.cs-c ul{padding-left:1.1em}.cs-c li{margin:.3em 0;max-width:46em}
+.cs-c b{font-weight:800}
+.cs-fig img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px rgba(43,48,200,.12),0 26px 50px -34px rgba(20,24,110,.45);transition:transform .6s var(--ease)}
+.cs-fig figcaption{font-size:11.5px;color:var(--mute);margin-top:9px;font-weight:600}
+.cs-tb{overflow-x:auto}
+.cs-tb table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.7}
+.cs-tb th{text-align:left;font-size:11.5px;color:var(--mute);font-weight:600;padding:8px 14px 8px 0;border-bottom:1px solid var(--ink)}
+.cs-tb td{vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+.cs-tb td.k{font-weight:800;white-space:nowrap}
+@media(max-width:760px){.cs-tb thead{display:none}.cs-tb table,.cs-tb tbody,.cs-tb tr,.cs-tb td{display:block;width:100%}.cs-tb tr{border-bottom:1px solid var(--line);padding:12px 0}.cs-tb td{border:0;padding:3px 0}.cs-tb td.k{white-space:normal;font-size:14.5px}.cs-tb td[data-l]:not(.k)::before{content:attr(data-l) ' · ';color:var(--mute);font-size:11.5px;font-weight:600}}
+.pending{display:inline-block;background:var(--sun);color:#2B30C8;font-size:11.5px;font-weight:800;border-radius:6px;padding:0 7px;line-height:1.7}
 .gallery{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;row-gap:clamp(40px,5vw,70px);padding:0 var(--pad) clamp(60px,8vw,120px);align-items:start}
 .gallery figure{grid-column:4/11}
 .gallery figure img{width:100%;height:auto;box-shadow:0 26px 50px -30px rgba(20,24,110,.5);transition:transform .6s var(--ease)}
@@ -413,6 +432,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   .p-meta div:nth-child(n+3){border-top:1px solid var(--line)}
   .p-body .label,.p-body .txt,.p-body .tags,.web-item .p-body h3,.web-item .p-body .more{grid-column:1/-1}
   .gallery figure{grid-column:1/-1!important}
+  .p-body.cs .label{grid-column:1/-1;position:static}.cs-c{grid-column:1/-1}.p-body.cs{margin-left:var(--pad);margin-right:var(--pad)}
   .rx .label,.rx-c{grid-column:1/-1}.rx .label{margin-bottom:6px}
   .rx .sw{grid-template-columns:repeat(3,1fr);gap:12px}.rx .eg{grid-template-columns:repeat(2,1fr);gap:12px}
   .rx .el.wd{grid-column:auto}.rx .el.wd .ph{aspect-ratio:1}.rx .el.wm{grid-column:span 2}.rx .el.wm .ph{aspect-ratio:auto;height:calc((100cqw - 12px) / 2)}

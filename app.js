@@ -304,6 +304,43 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
   setWorkFilter = selectFilter;
 })();
 
+
+/* ---------- 案例长文：作品说明里用「## 标题」分节时，按「问题 / 思路 / 方案 / 结果」排版（没有 ## 的作品说明保持原样） ----------
+   写法（在后台「作品说明」里写）：
+   ## 问题            → 新的一节，左边自动编号 (01)(02)…
+   ### 小标题         → 节内小标题
+   [图3]              → 在这里插入第 3 张「画面」（后台上传顺序，封面不算），图注 = 画面说明
+   - 条目             → 圆点列表
+   名称 | 说明 | 理由  → 连续几行都带「 | 」就排成表格（第一行是表头）
+   **粗体**、【待文财补充】（会显示成黄色待办标签） */
+const caseInline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/【[^】]*待文财补充[^】]*】/g, m => `<span class="pending">${m}</span>`);
+function caseHTML(p) {
+  const src = String(p.desc || '').replace(/\r/g, '').split('\n'), secs = []; let cur = null, buf = [];
+  const flush = () => { if (buf.length && cur) cur.blocks.push(buf); buf = []; };
+  for (const ln of src) {
+    if (/^##\s+/.test(ln) && !/^###/.test(ln)) { flush(); cur = { title: ln.replace(/^##\s+/, '').trim(), blocks: [] }; secs.push(cur); }
+    else if (!cur) continue;
+    else if (!ln.trim()) flush();
+    else buf.push(ln);
+  }
+  flush();
+  const fig = n => { const im = p.imgs && p.imgs[n]; return im ? `<figure class="cs-fig rv"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + (im.cap || ''))}" data-g="${n}" data-cur="view">${im.cap ? `<figcaption>${esc(im.cap)}</figcaption>` : ''}</figure>` : ''; };
+  const block = L => {
+    if (L.length === 1) {
+      const m = L[0].match(/^\[图(\d+)\]$/); if (m) return fig(+m[1]);
+      if (/^###\s+/.test(L[0])) return `<h4 class="rv">${caseInline(L[0].replace(/^###\s+/, ''))}</h4>`;
+    }
+    if (L.length > 1 && L.every(x => / \| /.test(x))) {
+      const rows = L.filter(x => !/^[-| :]+$/.test(x)).map(x => x.split(' | ').map(c => c.trim()));
+      return `<div class="cs-tb rv"><table><thead><tr>${rows[0].map(c => `<th>${caseInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map((c, k) => `<td${k === 0 ? ' class="k"' : ''} data-l="${esc(rows[0][k] || '')}">${caseInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    if (L.every(x => /^-\s+/.test(x))) return `<ul class="rv">${L.map(x => `<li>${caseInline(x.replace(/^-\s+/, ''))}</li>`).join('')}</ul>`;
+    return L.map(x => /^\[图(\d+)\]$/.test(x) ? fig(+x.match(/\d+/)[0]) : /^###\s+/.test(x) ? `<h4 class="rv">${caseInline(x.replace(/^###\s+/, ''))}</h4>` : `<p class="rv">${caseInline(x)}</p>`).join('');
+  };
+  return secs.map((s, i) => `<section class="p-body cs"><div class="label rv"><b>(${String(i + 1).padStart(2, '0')})</b> ${esc(s.title)}</div><div class="cs-c">${s.blocks.map(block).join('')}</div></section>`).join('');
+}
+const isCase = p => p.f === 'interactive' && /^##\s+\S/m.test(String(p.desc || ''));
+const caseUsed = p => new Set([...String(p.desc || '').matchAll(/\[图(\d+)\]/g)].map(m => +m[1]));
 /* ---------- PROJECT ---------- */
 const GL = [[1, 12], [2, 6], [8, 5], [1, 5], [6, 6], [3, 8]];
 function renderProject(id) {
@@ -327,8 +364,8 @@ function renderProject(id) {
       <div class="p-meta"><div><span>类型</span>${esc(p.type)}</div><div><span>分区</span>${CAT[p.f]}</div><div><span>年份</span>${p.year || '—'}</div><div><span>${isVideo(p) ? '形式' : '画面'}</span>${isVideo(p) ? '宣传视频 + 网站 / 互动' : n + ' 张' + (n > 1 ? '（系列）' : '')}</div></div>
     </div>
     ${hero}
-    <section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>
-    ${rest.length ? `<section class="gallery">${rest.map((im, j) => { return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
+    ${isCase(p) ? caseHTML(p) + (p.tags && p.tags.length ? `<section class="p-body cs cs-tags"><div class="cs-c"><div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div></div></section>` : '') : `<section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>`}
+    ${rest.length && !(isCase(p) && rest.every((_, j) => caseUsed(p).has(j + 1))) ? `<section class="gallery">${rest.map((im, j) => { if (isCase(p) && caseUsed(p).has(j + 1)) return ''; return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
     ${extraHTML(p)}
     <a class="next" href="#work-${nx.id}" data-cur="view"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
   v.onclick = e => {
