@@ -313,6 +313,12 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
    - 条目             → 圆点列表
    名称 | 说明 | 理由  → 连续几行都带「 | 」就排成表格（第一行是表头）
    **粗体**、【待文财补充】（会显示成黄色待办标签） */
+/* 详情/列表简介：只取第一个「## 」之前的短文，避免把案例长文原文露出来 */
+const descIntro = p => {
+  const d = String(p.desc || '').replace(/\r/g, '');
+  const i = d.search(/^##\s+\S/m);
+  return (i < 0 ? d : d.slice(0, i)).trim();
+};
 const caseInline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/【[^】]*待文财补充[^】]*】/g, m => `<span class="pending">${m}</span>`);
 function caseHTML(p) {
   const src = String(p.desc || '').replace(/\r/g, '').split('\n'), secs = []; let cur = null, buf = [];
@@ -324,7 +330,7 @@ function caseHTML(p) {
     else buf.push(ln);
   }
   flush();
-  const fig = n => { const im = p.imgs && p.imgs[n]; return im ? `<figure class="cs-fig rv"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + (im.cap || ''))}" data-g="${n}" data-cur="view">${im.cap ? `<figcaption>${esc(im.cap)}</figcaption>` : ''}</figure>` : ''; };
+  const fig = n => { const im = p.imgs && p.imgs[n]; return im ? `<figure class="cs-fig rv"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + (im.cap || ''))}" data-g="${n}" data-cur="view">${(im.cap || '').trim() ? `<figcaption>${esc(im.cap.trim())}</figcaption>` : ''}</figure>` : ''; };
   const block = L => {
     if (L.length === 1) {
       const m = L[0].match(/^\[图(\d+)\]$/); if (m) return fig(+m[1]);
@@ -352,7 +358,7 @@ function renderProject(id) {
   const hero = !first ? links : isVideo(p)
     ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="${esc(first.poster || first.url)}" src="${esc(p.video)}"></video></section>
        ${links}`
-    : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${first.cap ? `<figcaption class="tiny">(01) ${esc(first.cap)}</figcaption>` : ''}</figure></section>${links}`;
+    : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${(first.cap || '').trim() ? `<figcaption class="tiny">(01) ${esc(first.cap.trim())}</figcaption>` : ''}</figure></section>${links}`;
   const rest = !first || isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs ? p.imgs.length : 0;
   // 网站作品只从「网页」进来，不在作品列表里；海报 / 插画 / AI电商产品仍回到作品页（筛选保持离开前的状态）
@@ -365,7 +371,7 @@ function renderProject(id) {
     </div>
     ${hero}
     ${isCase(p) ? caseHTML(p) + (p.tags && p.tags.length ? `<section class="p-body cs cs-tags"><div class="cs-c"><div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div></div></section>` : '') : `<section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>`}
-    ${rest.length && !(isCase(p) && rest.every((_, j) => caseUsed(p).has(j + 1))) ? `<section class="gallery">${rest.map((im, j) => { if (isCase(p) && caseUsed(p).has(j + 1)) return ''; return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc(im.cap || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
+    ${rest.length && !(isCase(p) && rest.every((_, j) => caseUsed(p).has(j + 1))) ? `<section class="gallery">${rest.map((im, j) => { if (isCase(p) && caseUsed(p).has(j + 1)) return ''; return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc((im.cap || '').trim() || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
     ${extraHTML(p)}
     <a class="next" href="#work-${nx.id}" data-cur="view"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
   v.onclick = e => {
@@ -397,7 +403,7 @@ function extraHTML(p) {
     return `<article class="web-item">
       ${media ? `<section class="p-hero">${media}</section>` : ''}
       <div class="p-links"><div>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>
-      <section class="p-body"><div class="label rv"><b>(${String(i + 1).padStart(2, '0')})</b> ${esc(p.type)} · ${p.year || ''}</div><h3 class="rv"><a href="#work-${p.id}" data-cur="view">${esc(p.t)}</a></h3><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}<div class="more rv"><a href="#work-${p.id}" data-cur="view">作品详情 →</a></div></section>
+      <section class="p-body"><div class="label rv"><b>(${String(i + 1).padStart(2, '0')})</b> ${esc(p.type)} · ${p.year || ''}</div><h3 class="rv"><a href="#work-${p.id}" data-cur="view">${esc(p.t)}</a></h3><div class="txt rv"><p>${esc(descIntro(p))}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}<div class="more rv"><a href="#work-${p.id}" data-cur="view">作品详情 →</a></div></section>
     </article>`;
   }).join('');
   if (FINE && !REDUCE) $$('#webList .wb-media').forEach(m => { const vd = $('video', m); if (!vd) return;
