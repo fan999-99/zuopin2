@@ -337,7 +337,7 @@ function caseHTML(p) {
     else buf.push(ln);
   }
   flush();
-  const fig = n => { const im = p.imgs && p.imgs[n]; return im ? `<figure class="cs-fig rv"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + (im.cap || ''))}" data-g="${n}" data-cur="view">${(im.cap || '').trim() ? `<figcaption>${esc(im.cap.trim())}</figcaption>` : ''}</figure>` : ''; };
+  const fig = n => { const im = p.imgs && p.imgs[n]; return im ? `<figure class="cs-fig rv"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + (im.cap || ''))}" data-g="${n}" data-cur="view">${(im.cap || '').trim() && !isMock(im) ? `<figcaption>${esc(im.cap.trim())}</figcaption>` : ''}</figure>` : ''; }; // 说明里内嵌的样机图不显示「样机」字样（后台说明仍是「样机」，用来排除作品墙）
   const block = L => {
     if (L.length === 1) {
       const m = L[0].match(/^\[图(\d+)\]$/); if (m) return fig(+m[1]);
@@ -389,7 +389,7 @@ function renderProject(id) {
   v.onclick = e => {
     const X = p.extra, el = X && e.target.closest('img[data-e]'), so = X && e.target.closest('img[data-so]');
     if (el) return openLB(X.els.map(x => ({ src: x.url, t: p.t, cap: '元素提取 · ' + x.l })), +el.dataset.e);
-    if (so) return openLB([{ src: X.so.url + '?v=r34', t: p.t, cap: '社媒发布' }], 0);
+    if (so) return openLB([{ src: X.so.url + '?v=r35', t: p.t, cap: '社媒发布' }], 0);
     const im = e.target.closest('img[data-g]'); if (!im || !p.imgs) return; openLB(PL.map(x => ({ src: x.url, t: p.t, cap: x.cap, cut: p.cut })), +im.dataset.g);
   };
 }
@@ -403,7 +403,7 @@ function extraHTML(p, mk = []) {
   return `<section class="rx"><div class="label rv"><b>(02)</b> 色彩搭配</div><div class="rx-c rv"><div class="sw">${sw}</div><div class="bar">${bar}</div></div></section>
     <section class="rx"><div class="label rv"><b>(03)</b> 元素提取</div><div class="rx-c rv"><div class="eg" style="--c:${c}">${els}</div>${X.cr ? `<p class="cr">${esc(X.cr)}</p>` : ''}</div></section>
     ${mk.length ? `<section class="rx"><div class="label rv"><b>(04)</b> 样机展示</div><div class="rx-c rv"><div class="mk" style="--mc:${mk.length>1?2:1}">${mk.map(({ im, g }) => `<figure class="so"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)} · 样机" data-g="${g}" data-cur="view"></figure>`).join('')}</div></div></section>` : ''}
-    <section class="rx"><div class="label rv"><b>(${mk.length ? '05' : '04'})</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${X.so.url}?v=r34" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
+    <section class="rx"><div class="label rv"><b>(${mk.length ? '05' : '04'})</b> 社媒发布</div><div class="rx-c rv"><figure class="so"><img loading="lazy" decoding="async" src="${X.so.url}?v=r35" width="${X.so.w}" height="${X.so.h}" alt="${esc(p.t)} · 社媒发布" data-so="1" data-cur="view"></figure></div></section>`;
 }
 
 /* ---------- WEB · 网站：芬达 / Bose / 元素诀（复用作品页的视频 + 按钮 + 说明样式，点进对应作品页） ---------- */
