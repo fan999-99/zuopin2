@@ -31,6 +31,9 @@ const catWorks = c => {
 };
 let pendingFilter = null; // 从首页索引或旧的 #cat-* 进来时，作品页要预先选中的筛选
 const WK = W.filter(p => p.f !== 'interactive'); // 作品页：网站 / 互动作品已移到「网站」
+const yearNum = p => { const y = parseInt(p && p.year, 10); return Number.isFinite(y) ? y : null; };
+const byYearDesc = (a, b) => (yearNum(b) ?? -Infinity) - (yearNum(a) ?? -Infinity); // 按年份从新到旧排；同一年保持原相对顺序（Array#sort 稳定）；没有年份或年份无效的放最后
+const WK_Y = WK.slice().sort(byYearDesc); // 作品页里非网站作品的年份顺序，详情页「下一件」跟着走
 const imgBig = im => im.url, imgSmall = im => im.thumb || im.url;
 const isVideo = p => !!p.video;
 
@@ -236,7 +239,7 @@ const WEB = (() => {
 let setWorkFilter = () => {};
 const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 3, 160], [9, 4, 0], [2, 5, 0], [8, 4, 100], [1, 6, 0], [8, 5, 60], [2, 4, 0], [7, 6, 40]];
 (() => {
-  const g = $('#grid'); const LIST = WEB.concat(WK).filter(p => p.imgs && p.imgs[0]); $('#workCount').textContent = '(' + LIST.length + ')'; // 「全部」也包含网页作品，排在最前
+  const g = $('#grid'); const LIST = WEB.concat(WK).filter(p => p.imgs && p.imgs[0]).sort(byYearDesc); $('#workCount').textContent = '(' + LIST.length + ')'; // 「全部」也包含网页作品；按年份从新到旧排，同一年保持原相对顺序
   LIST.forEach((p, i) => {
     const L = LAYOUT[i % LAYOUT.length], im = p.imgs[0];
     const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = filterOf(p); a.dataset.cur = 'view';
@@ -358,8 +361,8 @@ const caseUsed = p => new Set([...String(p.desc || '').matchAll(/\[图(\d+)\]/g)
 const GL = [[1, 12], [2, 6], [8, 5], [1, 5], [6, 6], [3, 8]];
 function renderProject(id) {
   const i = W.findIndex(p => p.id === id), p = W[i], v = $('#v-project');
-  // 下一件：海报 / 插画 / AI电商产品在作品页顺序里循环；网站作品保持原来的顺序
-  const nx = p.f === 'interactive' ? W[(i + 1) % W.length] : WK[(WK.indexOf(p) + 1) % WK.length];
+  // 下一件：海报 / 插画 / AI电商产品按作品页的年份顺序循环；网站作品保持原来的顺序
+  const nx = p.f === 'interactive' ? W[(i + 1) % W.length] : WK_Y[(WK_Y.indexOf(p) + 1) % WK_Y.length];
   const first = p.imgs && p.imgs[0];
   const isPdf = u => /\.pdf(?:[?#].*)?$/i.test(u || '');
   const links = (p.url || p.play) ? `<div class="p-links"><div>${p.url ? (isPdf(p.url) ? `<a href="${esc(p.url)}" download data-cur="link">下载文档 ↓</a>` : `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>`) : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>` : '';
