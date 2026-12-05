@@ -13,7 +13,16 @@ const pics = p => { const L = p.imgs || []; return isBook(p) ? L.slice(0, 1).con
 const nPic = p => pics(p).filter(im => !isMock(im)).length; // 「×N」「画面 N 张」不把样机算进去
 const catOf = p => isBook(p) ? '书籍' : (CAT[p.f] || '');
 const filterOf = p => isBook(p) ? 'book' : p.f;
-const W = WORKS;
+/* 隐藏作品：不进作品墙、首页、筛选 / 计数、作品索引和任何「下一件」，只能用直链 #work-<id> 打开。
+   静态写在 HIDDEN 里的（不走后台），以及作品数据里带 hidden: true 的，都按这个规则。 */
+const HIDDEN = [
+  { id: 'pet-archive', t: '宠物档案', type: '小程序 UI', year: '2025', f: 'interactive', hidden: true, phone: 'interactive/pet-archive/index.html?v=r37&h=848', tags: ['小程序', 'UI', '交互原型'], cut: false,
+    imgs: [['pet-archive-cover', 2400, 1687, '宠物档案 · 小程序 UI'], ['pet-archive-flow', 2240, 2572, '页面与跳转'], ['pet-archive-screens', 2400, 1693, '12 个主页面'], ['pet-archive-overlays', 2400, 873, '弹层、对话框与提示'], ['pet-archive-subpages', 2400, 873, '详情与子页']].map(([k, w, h, cap]) => ({ url: `img/w/${k}.webp`, thumb: `img/t/${k}.webp`, w, h, cap })),
+    desc: "微信小程序 · 宠物健康档案 + 提醒 + 上门托管（概念设计）\n\n## 问题\n**用户是谁**：家里养着一两只猫狗、平时自己照顾，出门几天就要托朋友或喂养师上门的人。\n\n**遇到的问题**：疫苗本、驱虫日期、体重和病历散在纸本、相册和聊天记录里，常常到期了才想起来；出门托管时，主人只能在微信里等喂养师发照片，不知道今天喂没喂、铲没铲。\n\n所以我把「记下来」「到点提醒」「出门有人照看」放进同一个小程序，并且让每只宠物各有一套数据。\n\n## 思路\n- **一只宠物一张卡**：首页最上面是当前宠物的大卡（年龄 / 体重 / 疫苗），点开就是完整档案；顶部「豆包 / 年糕」一点就切换，下面的提醒和记录跟着换。\n- **提醒排在记录前面**：首页第二块就是「近期提醒」，按到期远近排；提醒页每一行都能直接开关推送，锁屏上收到的样子也单独做了一页。\n- **托管就是一条链接**：主人选好宠物、日期、上门频次和打卡项，生成链接发给喂养师；喂养师打开链接就能逐项打卡、上传照片；主人这边看到实时进度，结束后看 AI 托管日报。\n\n## 方案\n### 页面与跳转\n4 个 Tab：档案 / 提醒 / 托管 / 我的。从卡片进入详情时，页面从点到的卡片展开，返回时收回到原来的位置；同级页面从右推入；选择类操作用底部弹层；删除、结束托管用对话框并保留「取消」。\n\n[图1]\n\n### 高保真界面\n12 个主页面。上面手机里的原型和这些画面是同一套数据画出来的。\n\n[图2]\n\n### 弹层、对话框与提示\n提示条 1.5 秒后自动消失，点任意位置立即收起，不挡住下一步操作；弹层点遮罩就能关。\n\n[图3]\n\n### 详情与子页\n记录详情、提醒详情、第二只宠物「年糕」的首页与档案，以及「我的」里的设置子页。\n\n[图4]\n\n## 交互与动效\n场景 | 做法 | 时长\n卡片 → 详情（10 处） | 从点到的卡片展开成整页，返回时收回原卡片 | 展开 400 ms 缓出；收回 350 ms 缓入缓出\n同级页面 | 从右侧推入，返回时反向退出 | 350 ms 缓出\nTab 切换 | 直接切换，不做过渡 | 0\n底部弹层 / 对话框 | 遮罩淡入、弹层上滑；点遮罩或「取消」关闭 | 打开 300 ms；关闭 240 ms\n提示条 | 从底部浮出，不拦截点击 | 1.5 秒自动消失\n系统开启「减少动态效果」 | 所有过渡改为直接切换 | —\n\n## 设计决策\n决策 | 为什么（可用性 / 层级 / 一致性） | 依据\n① 首页宠物卡是整块品牌蓝，也是首页最大的色块 | **层级**：第一眼先看到「这是谁的档案」，年龄、体重、疫苗三项放在卡片底部。 | 358×209，圆角 28，#2F5BFF\n② 每页只有一个主按钮，统一做成底部黑色通栏 | **一致性**：「添加记录」「保存提醒」「开始托管」都在同一位置。**可用性**：在拇指最容易点到的区域。 | 高 54，#16161D 底白字\n③ 黄色只给「出门托管」入口和选中状态 | **层级**：黄色一出现就是「可以点 / 已选中」，不会和普通卡片混在一起。 | #FFD23F\n④ 提醒开关直接放在列表行里 | **可用性**：不用进详情就能停掉某一条推送。 | 开关 48×28\n⑤ 筛选标签单选，「全部」在最前 | **可用性**：一次只看一类记录，随时一键回到全部。**一致性**：档案页和提醒页同一种标签。 | 标签高 34\n⑥ 每页底部都有「— 已经到底了 —」，并给 Tab 栏留出空间 | **可用性**：用户知道已经看完，最后一项不会被 Tab 栏挡住。 | Tab 栏高 84\n⑦ 中文用 Noto Sans SC，数字用 DM Sans | **层级**：天数、体重、日期这些数字更醒目，也更好对比。 | 字体随网站一起托管，不依赖外部字体服务" }
+];
+const W = WORKS.filter(p => !p.hidden);
+const ALL = W.concat(WORKS.filter(p => p.hidden), HIDDEN.filter(h => !WORKS.some(p => p.id === h.id)));
+const findWork = id => ALL.find(p => p.id === id);
 /* 分类（作品索引）：网页 / 海报 / 插画 / 书籍。书籍按 type==='书籍' 单独成类（后台仍可挂在插画分区），不再用 AI 产品行 */
 const CATS = [
   { k: 'web', en: 'Web', zh: '网页', f: 'interactive', filter: 'web' },
@@ -86,7 +95,7 @@ function route() {
     if (c && c.filter) { pendingFilter = c.filter; location.replace('#work'); return; }
   }
   let v = 'home', pid = null;
-  if (views[h]) v = h; else if (h.startsWith('work-')) { pid = h.slice(5); v = W.find(p => p.id === pid) ? 'project' : 'work'; }
+  if (views[h]) v = h; else if (h.startsWith('work-')) { pid = h.slice(5); v = findWork(pid) ? 'project' : 'work'; }
   $$('.view').forEach(x => x.classList.remove('on'));
   if (v === 'project') renderProject(pid);
   $(v === 'project' ? '#v-project' : '#' + views[v]).classList.add('on');
@@ -94,7 +103,7 @@ function route() {
   document.body.classList.toggle('light', v === 'project');
   $('meta[name=theme-color]').content = v === 'project' ? '#FFFFFF' : '#2B30C8';
   paintMarks();
-  document.title = v === 'project' ? W.find(p => p.id === pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
+  document.title = v === 'project' ? findWork(pid).t + ' — FAN 樊文财' : ({ home: 'FAN 樊文财 — 作品集', work: '作品 — FAN 樊文财', about: '关于 — FAN 樊文财' })[v];
   if (curView !== h) scrollTo(0, 0);
   if (v === 'work' && pendingFilter) { const f = pendingFilter; pendingFilter = null; setWorkFilter(f); }
   if (v === 'home') { if (curView !== h || !gate.isOpen()) gate.lock(); } else gate.unlockForOtherView();
@@ -358,20 +367,37 @@ function caseHTML(p) {
 const isCase = p => p.f === 'interactive' && /^##\s+\S/m.test(String(p.desc || ''));
 const caseUsed = p => new Set([...String(p.desc || '').matchAll(/\[图(\d+)\]/g)].map(m => +m[1]));
 /* ---------- PROJECT ---------- */
+/* 可交互原型放进 iPhone 18 Pro 样机：屏幕 402×874（6.3 英寸，1206×2622 @460ppi），原型按 390 宽画、等比放大到屏幕宽；灵动岛和底部横条画在样机上 */
+const phoneHTML = p => `<section class="p-hero ph-hero"><div class="iph-wrap"><div class="iph-box"><div class="iph" role="group" aria-label="iPhone 18 Pro 样机 · ${esc(p.t)} 可交互原型">
+    <i class="iph-k iph-act"></i><i class="iph-k iph-vu"></i><i class="iph-k iph-vd"></i><i class="iph-k iph-side"></i><i class="iph-k iph-cam"></i>
+    <div class="iph-scr"><iframe src="${esc(p.phone)}" title="${esc(p.t)} · 可交互原型" scrolling="no" allow="clipboard-write"></iframe><i class="iph-di"></i><i class="iph-hi"></i></div>
+  </div></div><div class="iph-bar"><span class="tiny">在手机里直接点 · 演示数据只存在这台设备上</span><button type="button" class="iph-reset" data-cur="link">重置演示 ↺</button></div></div></section>`;
+let phoneFit = null;
+function phoneInit(v) {
+  const wrap = v.querySelector('.iph-wrap'); if (!wrap) return;
+  const box = wrap.querySelector('.iph-box'), fr = wrap.querySelector('iframe'), hi = wrap.querySelector('.iph-hi');
+  const fit = () => { const k = Math.min(1, (wrap.clientWidth - 8) / 434, (innerHeight * (innerWidth <= 860 ? .8 : .86)) / 906); box.style.setProperty('--k', Math.max(.4, k).toFixed(4)); };
+  fit(); if (phoneFit) removeEventListener('resize', phoneFit); phoneFit = fit; addEventListener('resize', fit);
+  wrap.querySelector('.iph-reset').onclick = () => fr.contentWindow && fr.contentWindow.postMessage({ type: 'pet:reset' }, '*');
+  phoneFr = { fr, hi };
+}
+let phoneFr = null;
+addEventListener('message', e => { const P = phoneFr; if (P && e.source === P.fr.contentWindow && e.data && e.data.type === 'pet:screen') P.hi.classList.toggle('lt', e.data.id === '54:772'); }); // 锁屏推送页是深色底，横条改白
 const GL = [[1, 12], [2, 6], [8, 5], [1, 5], [6, 6], [3, 8]];
 function renderProject(id) {
-  const i = W.findIndex(p => p.id === id), p = W[i], v = $('#v-project');
-  // 下一件：海报 / 插画 / AI电商产品按作品页的年份顺序循环；网站作品保持原来的顺序
-  const nx = p.f === 'interactive' ? W[(i + 1) % W.length] : WK_Y[(WK_Y.indexOf(p) + 1) % WK_Y.length];
+  const p = findWork(id), i = W.indexOf(p), v = $('#v-project');
+  // 下一件：海报 / 插画 / AI电商产品按作品页的年份顺序循环；网站作品保持原来的顺序；隐藏作品指向第一件网站作品，自己不进任何「下一件」
+  const nx = p.hidden ? (catWorks(CATS[0])[0] || W[0]) : p.f === 'interactive' ? W[(i + 1) % W.length] : WK_Y[(WK_Y.indexOf(p) + 1) % WK_Y.length];
   const first = p.imgs && p.imgs[0];
   const isPdf = u => /\.pdf(?:[?#].*)?$/i.test(u || '');
   const links = (p.url || p.play) ? `<div class="p-links"><div>${p.url ? (isPdf(p.url) ? `<a href="${esc(p.url)}" download data-cur="link">下载文档 ↓</a>` : `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>`) : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>` : '';
-  const hero = !first ? links : isVideo(p)
+  const hero = p.phone ? phoneHTML(p) + links : !first ? links : isVideo(p)
     ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="${esc(first.poster || first.url)}" src="${esc(p.video)}"></video></section>
        ${links}`
     : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${(first.cap || '').trim() && p.type !== '书籍' ? `<figcaption class="tiny">(01) ${esc(first.cap.trim())}</figcaption>` : ''}</figure></section>${links}`;
   const PL = pics(p);
   const rest = !first || isVideo(p) ? [] : PL.slice(1);
+  if (p.phone) requestAnimationFrame(() => phoneInit(v));
   const n = nPic(p);
   const hasX = !isCase(p) && p.extra && p.extra.pal && p.extra.els && p.extra.so; // 有色彩 / 元素 / 社媒的海报与插画作品：样机单独成「样机展示」放在社媒发布前
   const mk = hasX ? rest.filter(isMock).map(im => ({ im, g: PL.indexOf(im) })) : [];
@@ -382,7 +408,7 @@ function renderProject(id) {
       <a class="p-back" href="${back.href}"${back.filter ? ` data-filter="${back.filter}"` : ''}>← ${back.label}</a>
       <h1>${esc(p.t)}</h1>
       <p class="p-sub">${esc(p.type)} — ${catOf(p)}</p>
-      <div class="p-meta"><div><span>类型</span>${esc(p.type)}</div><div><span>分区</span>${catOf(p)}</div><div><span>年份</span>${p.year || '—'}</div><div><span>${isVideo(p) ? '形式' : '画面'}</span>${isVideo(p) ? '宣传视频 + 网站 / 互动' : n + ' 张' + (n > 1 ? '（系列）' : '')}</div></div>
+      <div class="p-meta"><div><span>类型</span>${esc(p.type)}</div><div><span>分区</span>${catOf(p)}</div><div><span>年份</span>${p.year || '—'}</div><div><span>${isVideo(p) || p.phone ? '形式' : '画面'}</span>${p.phone ? '可交互原型 + 说明图' : isVideo(p) ? '宣传视频 + 网站 / 互动' : n + ' 张' + (n > 1 ? '（系列）' : '')}</div></div>
     </div>
     ${hero}
     ${isCase(p) ? caseHTML(p) + (p.tags && p.tags.length ? `<section class="p-body cs cs-tags"><div class="cs-c"><div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div></div></section>` : '') : `<section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>`}
