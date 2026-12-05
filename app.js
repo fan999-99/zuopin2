@@ -354,7 +354,8 @@ function renderProject(id) {
   // 下一件：海报 / 插画 / AI电商产品在作品页顺序里循环；网站作品保持原来的顺序
   const nx = p.f === 'interactive' ? W[(i + 1) % W.length] : WK[(WK.indexOf(p) + 1) % WK.length];
   const first = p.imgs && p.imgs[0];
-  const links = (p.url || p.play) ? `<div class="p-links"><div>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>` : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>` : '';
+  const isPdf = u => /\.pdf(?:[?#].*)?$/i.test(u || '');
+  const links = (p.url || p.play) ? `<div class="p-links"><div>${p.url ? (isPdf(p.url) ? `<a href="${esc(p.url)}" download data-cur="link">下载文档 ↓</a>` : `<a href="${esc(p.url)}" target="_blank" rel="noopener" data-cur="link">打开看看 ↗</a>`) : ''}${p.play ? `<a class="alt" href="${esc(p.play)}" target="_blank" rel="noopener" data-cur="link">玩玩互动 ↗</a>` : ''}</div></div>` : '';
   const hero = !first ? links : isVideo(p)
     ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="${esc(first.poster || first.url)}" src="${esc(p.video)}"></video></section>
        ${links}`
