@@ -5,18 +5,22 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FINE = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const CAT = { poster: '海报', illust: '插画', ecom: 'AI电商产品', interactive: '网页' };
-const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive: '#5ED6B0' };
+const CAT = { poster: '海报', illust: '插画', ecom: 'AI电商产品', interactive: '网页', book: '书籍' };
+const DOT = { poster: '#FF5B2E', illust: '#FFD23F', ecom: '#FF9EC7', interactive: '#5ED6B0', book: '#B8A0FF' };
+const isBook = p => p.type === '书籍';
+const catOf = p => isBook(p) ? '书籍' : (CAT[p.f] || '');
+const filterOf = p => isBook(p) ? 'book' : p.f;
 const W = WORKS;
-/* 分类（作品索引 + 分类页）：海报 / 插画|书籍 / 网页 / AI产品。书籍作品在后台按「插画」分区上传，类型写「书籍」 */
+/* 分类（作品索引）：网页 / 海报 / 插画 / 书籍。书籍按 type==='书籍' 单独成类（后台仍可挂在插画分区），不再用 AI 产品行 */
 const CATS = [
   { k: 'web', en: 'Web', zh: '网页', f: 'interactive', filter: 'web' },
   { k: 'poster', en: 'Poster', zh: '海报', f: 'poster', filter: 'poster' },
-  { k: 'illust', en: 'Artwork', zh: '插画|书籍', f: 'illust', filter: 'illust' },
-  { k: 'ai', en: 'AI Product', zh: 'AI产品', f: 'ecom', filter: 'ecom' }
+  { k: 'illust', en: 'Illustration', zh: '插画', f: 'illust', filter: 'illust' },
+  { k: 'book', en: 'Book', zh: '书籍', filter: 'book' }
 ];
 const catWorks = c => {
-  const L = W.filter(p => p.f === c.f && p.imgs && p.imgs[0]);
+  if (c.k === 'book') return W.filter(p => isBook(p) && p.imgs && p.imgs[0]);
+  const L = W.filter(p => p.f === c.f && p.imgs && p.imgs[0] && !(c.k === 'illust' && isBook(p)));
   if (c.k !== 'web') return L;
   const ids = ['fanta', 'bose', 'yuansu-jue']; // 和「网站」页同一个顺序（后台没调过顺序时）
   const legacy = L.map(p => p.id).slice().sort().join() === ids.slice().sort().join();
@@ -232,10 +236,10 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
   const g = $('#grid'); const LIST = WEB.concat(WK).filter(p => p.imgs && p.imgs[0]); $('#workCount').textContent = '(' + LIST.length + ')'; // 「全部」也包含网页作品，排在最前
   LIST.forEach((p, i) => {
     const L = LAYOUT[i % LAYOUT.length], im = p.imgs[0];
-    const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = p.f; a.dataset.cur = 'view';
+    const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = filterOf(p); a.dataset.cur = 'view';
     a.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`;
     a.innerHTML = `<div class="ph${p.cut ? ' cut' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${p.imgs.length > 1 ? `<span class="cnt">×${p.imgs.length}</span>` : ''}</div>
-      <div class="cap"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(p.t)}</h3><span class="tg">${CAT[p.f]}</span></div><div class="sub">${esc(p.type)}${p.year ? ' · ' + p.year : ''}</div>`;
+      <div class="cap"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(p.t)}</h3><span class="tg">${catOf(p)}</span></div><div class="sub">${esc(p.type)}${p.year ? ' · ' + p.year : ''}</div>`;
     g.appendChild(a);
   });
   const st = document.createElement('style');
@@ -256,8 +260,8 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
   };
   const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  /* 左上角大标题跟着筛选走：全部 Work / 网页 Web / 海报 Poster / 插画 Artwork / AI电商产品 AI Product */
-  const TITLES = { all: ['Work', '作品', 3.5], web: ['Web', '网页', 2.6], poster: ['Poster', '海报', 3.7], illust: ['Artwork', '插画|书籍', 4.6], ecom: ['AI Product', 'AI产品', 5.75] };
+  /* 左上角大标题跟着筛选走：全部 Work / 网页 Web / 海报 Poster / 插画 Illustration / 书籍 Book */
+  const TITLES = { all: ['Work', '作品', 3.5], web: ['Web', '网页', 2.6], poster: ['Poster', '海报', 3.7], illust: ['Illustration', '插画', 8.2], book: ['Book', '书籍', 3.0] };
   const INTRO = { web: '品牌网站和互动 H5。可以直接打开网站体验，也可以点进去看作品说明。' };
   const introEl = $('#workIntro'), introAll = introEl.textContent, enEl = $('#workEn'), zhEl = $('#workZh'), h1 = enEl.parentElement;
   const setTitle = (f, anim) => {
@@ -367,8 +371,8 @@ function renderProject(id) {
   v.innerHTML = `<div class="p-top">
       <a class="p-back" href="${back.href}"${back.filter ? ` data-filter="${back.filter}"` : ''}>← ${back.label}</a>
       <h1>${esc(p.t)}</h1>
-      <p class="p-sub">${esc(p.type)} — ${CAT[p.f]}</p>
-      <div class="p-meta"><div><span>类型</span>${esc(p.type)}</div><div><span>分区</span>${CAT[p.f]}</div><div><span>年份</span>${p.year || '—'}</div><div><span>${isVideo(p) ? '形式' : '画面'}</span>${isVideo(p) ? '宣传视频 + 网站 / 互动' : n + ' 张' + (n > 1 ? '（系列）' : '')}</div></div>
+      <p class="p-sub">${esc(p.type)} — ${catOf(p)}</p>
+      <div class="p-meta"><div><span>类型</span>${esc(p.type)}</div><div><span>分区</span>${catOf(p)}</div><div><span>年份</span>${p.year || '—'}</div><div><span>${isVideo(p) ? '形式' : '画面'}</span>${isVideo(p) ? '宣传视频 + 网站 / 互动' : n + ' 张' + (n > 1 ? '（系列）' : '')}</div></div>
     </div>
     ${hero}
     ${isCase(p) ? caseHTML(p) + (p.tags && p.tags.length ? `<section class="p-body cs cs-tags"><div class="cs-c"><div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div></div></section>` : '') : `<section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>`}
