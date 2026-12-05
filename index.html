@@ -301,6 +301,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .rx .el figcaption b{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
 .rx .cr{font-size:10.5px;line-height:1.6;color:var(--mute);margin-top:26px;word-break:break-word}
 .rx .so img{width:100%;height:auto;box-shadow:0 26px 50px -30px rgba(20,24,110,.5)}
+.rx .mk{display:grid;grid-template-columns:repeat(var(--mc,1),1fr);gap:20px}
 /* ---------- WEB · 网站 ---------- */
 .grid.nogrid{display:none}#webList{display:none}#webList.on{display:block}
 /* 作品页大标题：跟着筛选换英文，按字数缩到一行放得下（「全部」的 Work 保持原来的大小） */
@@ -434,6 +435,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   .gallery figure{grid-column:1/-1!important}
   .p-body.cs .label{grid-column:1/-1;position:static}.cs-c{grid-column:1/-1}.p-body.cs{margin-left:var(--pad);margin-right:var(--pad)}
   .rx .label,.rx-c{grid-column:1/-1}.rx .label{margin-bottom:6px}
+  .rx .mk{grid-template-columns:1fr}
   .rx .sw{grid-template-columns:repeat(3,1fr);gap:12px}.rx .eg{grid-template-columns:repeat(2,1fr);gap:12px}
   .rx .el.wd{grid-column:auto}.rx .el.wd .ph{aspect-ratio:1}.rx .el.wm{grid-column:span 2}.rx .el.wm .ph{aspect-ratio:auto;height:calc((100cqw - 12px) / 2)}
   .p-hero>*,.p-links>div{grid-column:1/-1}
@@ -555,6 +557,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <div class="cur" id="cur" aria-hidden="true"><span class="cw" id="curWord">FAN</span><i class="cd"></i></div>
 
 <script src="site.js"></script>
-<script src="app.js?v=r33"></script>
+<script src="app.js?v=r34"></script>
 </body>
 </html>
