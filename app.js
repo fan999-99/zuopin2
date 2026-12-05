@@ -97,6 +97,7 @@ function route() {
   let v = 'home', pid = null;
   if (views[h]) v = h; else if (h.startsWith('work-')) { pid = h.slice(5); v = findWork(pid) ? 'project' : 'work'; }
   $$('.view').forEach(x => x.classList.remove('on'));
+  if (v !== 'project' || pid !== 'pet-archive') phoneClear();
   if (v === 'project') renderProject(pid);
   $(v === 'project' ? '#v-project' : '#' + views[v]).classList.add('on');
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (v === 'project' ? 'work' : v)));
@@ -349,7 +350,7 @@ function caseHTML(p) {
     else buf.push(ln);
   }
   flush();
-  const fig = n => { const im = p.imgs && p.imgs[n]; return im ? `<figure class="cs-fig rv"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + (im.cap || ''))}" data-g="${n}" data-cur="view">${(im.cap || '').trim() && !isMock(im) ? `<figcaption>${esc(im.cap.trim())}</figcaption>` : ''}</figure>` : ''; }; // 说明里内嵌的样机图不显示「样机」字样（后台说明仍是「样机」，用来排除作品墙）
+  const fig = n => { const im = p.imgs && p.imgs[n]; return im ? `<figure class="cs-fig rv"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + (im.cap || ''))}" data-g="${n}" data-cur="view">${(im.cap || '').trim() && !isMock(im) && p.id !== 'pet-archive' ? `<figcaption>${esc(im.cap.trim())}</figcaption>` : ''}</figure>` : ''; }; // 说明里内嵌的样机图不显示「样机」字样（后台说明仍是「样机」，用来排除作品墙）；宠物档案页按反馈不显示图注，灯箱说明仍用 cap
   const block = L => {
     if (L.length === 1) {
       const m = L[0].match(/^\[图(\d+)\]$/); if (m) return fig(+m[1]);
@@ -371,17 +372,38 @@ const caseUsed = p => new Set([...String(p.desc || '').matchAll(/\[图(\d+)\]/g)
 const phoneHTML = p => `<section class="p-hero ph-hero"><div class="iph-wrap"><div class="iph-box"><div class="iph" role="group" aria-label="iPhone 18 Pro 样机 · ${esc(p.t)} 可交互原型">
     <i class="iph-k iph-act"></i><i class="iph-k iph-vu"></i><i class="iph-k iph-vd"></i><i class="iph-k iph-side"></i><i class="iph-k iph-cam"></i>
     <div class="iph-scr"><iframe src="${esc(p.phone)}" title="${esc(p.t)} · 可交互原型" scrolling="no" allow="clipboard-write"></iframe><i class="iph-di"></i><i class="iph-hi"></i></div>
-  </div></div><div class="iph-bar"><span class="tiny">在手机里直接点 · 演示数据只存在这台设备上</span><button type="button" class="iph-reset" data-cur="link">重置演示 ↺</button></div></div></section>`;
-let phoneFit = null;
+  </div></div></div></section>`;
+let phoneCleanup = null, phoneFr = null, overIph = false;
+function phoneClear() {
+  if (phoneCleanup) { phoneCleanup(); phoneCleanup = null; }
+  overIph = false; document.documentElement.classList.remove('iph-over');
+  phoneFr = null;
+}
 function phoneInit(v) {
+  phoneClear();
   const wrap = v.querySelector('.iph-wrap'); if (!wrap) return;
   const box = wrap.querySelector('.iph-box'), fr = wrap.querySelector('iframe'), hi = wrap.querySelector('.iph-hi');
   const fit = () => { const k = Math.min(1, (wrap.clientWidth - 8) / 434, (innerHeight * (innerWidth <= 860 ? .8 : .86)) / 906); box.style.setProperty('--k', Math.max(.4, k).toFixed(4)); };
-  fit(); if (phoneFit) removeEventListener('resize', phoneFit); phoneFit = fit; addEventListener('resize', fit);
-  wrap.querySelector('.iph-reset').onclick = () => fr.contentWindow && fr.contentWindow.postMessage({ type: 'pet:reset' }, '*');
-  phoneFr = { fr, hi };
+  const hit = (x, y) => { const r = box.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  const setOver = on => {
+    if (on === overIph) return;
+    overIph = on;
+    document.documentElement.classList.toggle('iph-over', on);
+  };
+  const onMove = e => { if (e.pointerType && e.pointerType !== 'mouse') return; setOver(hit(e.clientX, e.clientY)); };
+  const onScroll = () => { /* 滚完样机移走了，但 iframe 里收不到 mousemove：用最后一次指针位置不够，只能按「若当前还标着在样机上，再测一次矩形」——离开样机后父页会再收到 pointermove。 */ };
+  fit();
+  addEventListener('resize', fit);
+  document.addEventListener('pointermove', onMove, { passive: true });
+  // 进入样机（含边框）立刻藏自定义光标；进 iframe 后父页收不到 mousemove，保持 iph-over。离开 iframe 回到页面时 pointermove 会按坐标关掉。
+  box.addEventListener('pointerenter', () => setOver(true));
+  box.addEventListener('pointerleave', e => { if (!hit(e.clientX, e.clientY)) setOver(false); });
+  phoneFr = { fr, hi, box };
+  phoneCleanup = () => {
+    removeEventListener('resize', fit);
+    document.removeEventListener('pointermove', onMove);
+  };
 }
-let phoneFr = null;
 addEventListener('message', e => { const P = phoneFr; if (P && e.source === P.fr.contentWindow && e.data && e.data.type === 'pet:screen') P.hi.classList.toggle('lt', e.data.id === '54:772'); }); // 锁屏推送页是深色底，横条改白
 const GL = [[1, 12], [2, 6], [8, 5], [1, 5], [6, 6], [3, 8]];
 function renderProject(id) {
@@ -786,12 +808,29 @@ if (FINE) {
       // 绝不贴上来：圆边到光标（含 WEN 字）最近也有 FLOOR（110px）
       [x, y] = push(x, y, R + FLOOR, ux, uy);
     }
+    // 只在宠物档案页（有手机样机）把小点推到样机矩形外面；其它页没有 .iph-box，行为不变
+    let hideForPhone = false;
+    const ph = document.querySelector('#v-project.on .iph-box');
+    if (ph) {
+      const pr = ph.getBoundingClientRect(), pad = 10, L = pr.left - pad, T = pr.top - pad, Rr = pr.right + pad, Btm = pr.bottom + pad;
+      const qx = Math.max(L, Math.min(Rr, x)), qy = Math.max(T, Math.min(Btm, y)), d0 = Math.hypot(x - qx, y - qy);
+      if (d0 < R) {
+        if (d0 < .5) {
+          const dl = x - L, dr = Rr - x, dt = y - T, db = Btm - y, m = Math.min(dl, dr, dt, db);
+          if (m === dl) x = L - R; else if (m === dr) x = Rr + R; else if (m === dt) y = T - R; else y = Btm + R;
+        } else { x = qx + (x - qx) / d0 * R; y = qy + (y - qy) / d0 * R; }
+        const clX = v => Math.max(R + 4, Math.min(innerWidth - R - 4, v)), clY = v => Math.max(R + 4, Math.min(innerHeight - R - 4, v));
+        x = clX(x); y = clY(y);
+        const qx2 = Math.max(L, Math.min(Rr, x)), qy2 = Math.max(T, Math.min(Btm, y));
+        if (Math.hypot(x - qx2, y - qy2) < R - .5) hideForPhone = true; // 被屏幕边挤回样机内：藏起来，绝不压在模型上
+      }
+    }
     const ts = on ? 1 : 0; if (REDUCE) s = ts; else { vs += (170 * (ts - s) - 20 * vs) * dt; s += vs * dt; if (!on && s < .02) { s = 0; vs = 0; } }
     // 瞳孔
     const qx = mx - x, qy = my - y, qd = Math.hypot(qx, qy) || 1, mo = Math.min(R - RP - 2, 3 + qd * .05), pl = 1 - Math.exp(-dt * 14);
     px += (qx / qd * mo - px) * pl; py += (qy / qd * mo - py) * pl;
     if (++fr % 6 === 0 && s > .01) overText = textUnder(x, y); // 压到文字上就淡到 0.85（每 6 帧查一次）
-    const op = s > .01 ? (overText ? .85 : 1) : 0; if (op !== lastOp) { el.style.opacity = op; lastOp = op; }
+    const op = s > .01 && !hideForPhone ? (overText ? .85 : 1) : 0; if (op !== lastOp) { el.style.opacity = op; lastOp = op; }
     el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${Math.max(0, s).toFixed(3)})`;
     pu.style.transform = `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0)`;
   }

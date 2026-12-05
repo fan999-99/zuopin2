@@ -73,7 +73,8 @@ body.light .logo .ti::before{color:#2B30C8}
 .cur.c-link{--s:1.4}
 .cur .cd{transform-origin:0 50%;transition:transform .35s var(--boing)}
 .cur.c-link .cd{transform:scale(1.3)}
-@media (hover:hover) and (pointer:fine){html,body,*{cursor:none!important}video,iframe{cursor:auto!important}}
+@media (hover:hover) and (pointer:fine){html,body,*{cursor:none!important}video,iframe{cursor:auto!important}html.iph-over,html.iph-over *{cursor:auto!important}}
+@media (hover:hover) and (pointer:fine){html.iph-over .cur{opacity:0!important}}
 @media (hover:none),(pointer:coarse){.cur{display:none!important}}
 
 /* ---------- HOME hero ---------- */
@@ -251,7 +252,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .p-hero.port img{background:#fff}
 .p-hero figcaption{margin-top:10px}
 .ph-hero>*{grid-column:1/-1}
-.iph-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 0 6px}
+.iph-wrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 0}
 .iph-box{--k:1;width:calc(434px * var(--k));height:calc(906px * var(--k));position:relative}
 .iph{position:absolute;left:0;top:0;width:434px;height:906px;transform:scale(var(--k));transform-origin:0 0;border-radius:74px;background:linear-gradient(150deg,#45474e 0%,#1d1e22 30%,#2c2d32 70%,#4a4c53 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28),0 50px 90px -46px rgba(20,24,110,.55),0 18px 40px -28px rgba(0,0,0,.5)}
 .iph::before{content:"";position:absolute;inset:5px;border-radius:69px;background:#050506;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
@@ -264,9 +265,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 .iph-act{left:-3px;top:172px;height:34px}.iph-vu{left:-3px;top:236px;height:62px}.iph-vd{left:-3px;top:312px;height:62px}
 .iph-side{right:-3px;top:262px;height:98px;background:linear-gradient(270deg,#2a2b30,#5a5c63)}
 .iph-cam{right:-2px;top:500px;height:68px;width:3px;background:#17181b;box-shadow:0 0 0 1px #3b3d43}
-.iph-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
-.iph-reset{font:inherit;font-weight:800;font-size:13px;padding:8px 16px;border-radius:30px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
-.iph-reset:hover{background:var(--ink);color:var(--paper)}
 .p-links{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;padding:18px var(--pad) 0}
 .p-links>div{grid-column:4/11;display:flex;flex-wrap:wrap;gap:10px}
 .p-links a{display:inline-flex;gap:8px;align-items:center;font-weight:800;font-size:14px;padding:10px 18px;border-radius:30px;background:var(--ink);color:var(--paper);transition:transform .25s var(--boing),background .2s}
@@ -574,6 +572,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <div class="cur" id="cur" aria-hidden="true"><span class="cw" id="curWord">FAN</span><i class="cd"></i></div>
 
 <script src="site.js"></script>
-<script src="app.js?v=r37"></script>
+<script src="app.js?v=r38"></script>
 </body>
 </html>
