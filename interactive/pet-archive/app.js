@@ -57,8 +57,9 @@ function render(n, par, scr, isRoot) {
   if (isRoot) { st.position = 'absolute'; st.left = '0'; st.top = '0'; }
   else if (!inFlow) {
     st.position = 'absolute'; st.left = n.x + 'px';
-    if (par && par.__root && n.y + n.h >= BASE_H - .5 && n.y > 120) { st.bottom = (BASE_H - n.y - n.h) + 'px'; }
-    else st.top = n.y + 'px';
+    if (par && par.__root && n.y + n.h >= BASE_H - .5 && n.y > 120) {
+      st.bottom = '0'; st.top = 'auto'; st.zIndex = '6'; e.classList.add('dock');
+    } else st.top = n.y + 'px';
   } else { st.position = 'relative'; st.flex = 'none'; }
   const autoW = n.lm === 'HORIZONTAL' && n.lh === 'H' && !isRoot && n.t !== 'TEXT';
   const autoH = n.lm === 'VERTICAL' && n.lv === 'H' && !isRoot && n.t !== 'TEXT';
@@ -88,6 +89,15 @@ function render(n, par, scr, isRoot) {
     st.alignItems = { MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', BASELINE: 'baseline' }[n.ca] || 'flex-start';
     if (n.pa !== 'SPACE_BETWEEN') st.gap = (n.wrap != null ? n.wrap + 'px ' : '') + n.gap + 'px';
     if (n.wrap != null) { st.flexWrap = 'wrap'; st.alignContent = 'flex-start'; if (n.pa === 'SPACE_BETWEEN') st.rowGap = n.wrap + 'px'; }
+  }
+  if ((n.mc === 'Toggle' || n.n === 'Toggle') && n.lm === 'HORIZONTAL') {
+    st.justifyContent = /On=true/.test(n.vp || '') ? 'flex-end' : 'flex-start';
+  }
+  if (e.classList.contains('dock')) {
+    const bg = st.backgroundColor || '#f6f2ea';
+    if (!st.backgroundColor) st.backgroundColor = bg;
+    const extra = Math.max(0, H - BASE_H);
+    if (extra) st.boxShadow = (st.boxShadow ? st.boxShadow + ',' : '') + `0 ${extra}px 0 0 ${bg}`;
   }
   if (n.t === 'TEXT') renderText(n, e);
   else if (n.svg) {
@@ -463,10 +473,8 @@ function swapVariant(scr, n, el) {
   nn.alt = Object.assign(clone(n), { alt: undefined });
   const par = el.parentElement.__n;
   const ne = render(nn, par, scr, false);
-  ne.style.cssText = el.style.cssText; // 位置不变
-  // 外观换成新变体的
-  const tmp = render(nn, par, { map: new Map() }, false);
-  ['backgroundColor', 'backgroundImage', 'boxShadow', 'opacity', 'borderRadius'].forEach(k => { ne.style[k] = tmp.style[k]; });
+  // 只保留在父级里的位置，不把旧变体的 justify/背景带到新变体上（否则开关的圆点会停在错误的一侧）
+  ['position', 'left', 'top', 'right', 'bottom'].forEach(k => { if (el.style[k]) ne.style[k] = el.style[k]; });
   el.replaceWith(ne);
   if (par && par.c) { const i = par.c.indexOf(n); if (i >= 0) par.c[i] = nn; }
   if (n.i && !String(n.i).startsWith('new') && M[scr.id] && M[scr.id].kind === 'screen') { if (ST.v[n.i]) delete ST.v[n.i]; else ST.v[n.i] = 1; }
