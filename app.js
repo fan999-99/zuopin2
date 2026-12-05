@@ -164,7 +164,7 @@ CATS.forEach((c, i) => { // 分类：英文大字 + 中文 + 橙色件数；悬�
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
-WK.forEach(p => { if (!p.imgs || !p.imgs.length) return; (p.f === 'ecom' ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => WALL.push({ p, im, j })); }); // 首页作品墙不放网站 / 游戏 H5 截图；AI电商产品只放主图
+WK.forEach(p => { if (!p.imgs || !p.imgs.length) return; (p.f === 'ecom' || p.type === '书籍' ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => WALL.push({ p, im, j })); }); // 首页作品墙不放网站 / 游戏 H5 截图；AI电商产品只放主图；书籍只放封面
 /* 作品墙额外画面：只放首页作品墙末尾（不进作品页、作品索引、详情页、网站），不走 /api/works，静态写在这里，GitHub Pages 也能用。标题 / 说明只用海报上印的字。 */
 const WALL_EXTRA = [
   { k: 'wall-01-zeiss-nano-prime', w: 838, h: 1877, t: 'ZEISS Nano Prime', cap: '以光为笔 为电影而生' },
@@ -359,7 +359,7 @@ function renderProject(id) {
   const hero = !first ? links : isVideo(p)
     ? `<section class="p-hero"><video controls playsinline webkit-playsinline x5-playsinline preload="none" poster="${esc(first.poster || first.url)}" src="${esc(p.video)}"></video></section>
        ${links}`
-    : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${(first.cap || '').trim() ? `<figcaption class="tiny">(01) ${esc(first.cap.trim())}</figcaption>` : ''}</figure></section>${links}`;
+    : `<section class="p-hero port"><figure><img${p.cut ? ' class="cut"' : ''} src="${imgBig(first)}" width="${first.w}" height="${first.h}" alt="${esc(p.t + (first.cap ? ' · ' + first.cap : ''))}" data-g="0" data-cur="view">${(first.cap || '').trim() && p.type !== '书籍' ? `<figcaption class="tiny">(01) ${esc(first.cap.trim())}</figcaption>` : ''}</figure></section>${links}`;
   const rest = !first || isVideo(p) ? [] : p.imgs.slice(1);
   const n = p.imgs ? p.imgs.length : 0;
   // 网站作品只从「网页」进来，不在作品列表里；海报 / 插画 / AI电商产品仍回到作品页（筛选保持离开前的状态）
@@ -372,7 +372,7 @@ function renderProject(id) {
     </div>
     ${hero}
     ${isCase(p) ? caseHTML(p) + (p.tags && p.tags.length ? `<section class="p-body cs cs-tags"><div class="cs-c"><div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div></div></section>` : '') : `<section class="p-body"><div class="label rv"><b>(01)</b> 作品说明</div><div class="txt rv"><p>${esc(p.desc)}</p></div>${p.tags && p.tags.length ? `<div class="tags rv">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</section>`}
-    ${rest.length && !(isCase(p) && rest.every((_, j) => caseUsed(p).has(j + 1))) ? `<section class="gallery">${rest.map((im, j) => { if (isCase(p) && caseUsed(p).has(j + 1)) return ''; return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view"><figcaption>(${String(j + 2).padStart(2, '0')}) ${esc((im.cap || '').trim() || p.t)}</figcaption></figure>`; }).join('')}</section>` : ''}
+    ${rest.length && !(isCase(p) && rest.every((_, j) => caseUsed(p).has(j + 1))) ? `<section class="gallery">${rest.map((im, j) => { if (isCase(p) && caseUsed(p).has(j + 1)) return ''; return `<figure class="rv"><img${p.cut ? ' class="cut"' : ''} loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t + ' · ' + im.cap)}" data-g="${j + 1}" data-cur="view">${p.type === '书籍' ? '' : `<figcaption>(${String(j + 2).padStart(2, '0')}) ${esc((im.cap || '').trim() || p.t)}</figcaption>`}</figure>`; }).join('')}</section>` : ''}
     ${extraHTML(p)}
     <a class="next" href="#work-${nx.id}" data-cur="view"><span class="tiny">下一件 →</span><h3>${esc(nx.t)}</h3></a>`;
   v.onclick = e => {
