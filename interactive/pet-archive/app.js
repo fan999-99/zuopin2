@@ -94,7 +94,7 @@ function render(n, par, scr, isRoot) {
     st.justifyContent = /On=true/.test(n.vp || '') ? 'flex-end' : 'flex-start';
   }
   if (e.classList.contains('dock')) {
-    const bg = st.backgroundColor || '#f6f2ea';
+    const bg = st.backgroundColor || '#ffffff';
     if (!st.backgroundColor) st.backgroundColor = bg;
     const extra = Math.max(0, H - BASE_H);
     if (extra) st.boxShadow = (st.boxShadow ? st.boxShadow + ',' : '') + `0 ${extra}px 0 0 ${bg}`;
@@ -686,5 +686,30 @@ function reset() { ST = fresh(); save(); closeAllOverlays(); hideToast(true); [.
 /* ---------------- boot ---------------- */
 const startId = qs.get('s') && S[qs.get('s')] ? qs.get('s') : (ST.pet === '年糕' ? '84:6080' : P.start);
 go(startId);
+/* 启动屏（白底）：B「叠卡档案」图标 + 字标 + 副标题；进入视野后约 1.5 秒或点一下进首页。直接带 ?s= 打开某页时不显示。 */
+(() => {
+  if (qs.get('s') || qs.has('nosplash')) return;
+  const sp = document.createElement('div'); sp.id = 'splash'; sp.setAttribute('role', 'button'); sp.tabIndex = 0; sp.setAttribute('aria-label', '宠物档案 启动屏，点按进入');
+  sp.innerHTML = `<i class="sp-d sp-sun"></i><i class="sp-d sp-dot"></i><i class="sp-d sp-blk"></i><i class="sp-d sp-moon"></i>
+    <div class="sp-c"><span class="sp-ic">${P.V.logoB104 || ''}</span><span class="sp-wm">${P.V.wordmarkB || '宠物档案'}</span><span class="sp-sub">疫苗、提醒、托管，一个 App 搞定</span></div>
+    <span class="sp-v">v1.0 示例</span>`;
+  APP.appendChild(sp);
+  window.parent !== window && window.parent.postMessage({ type: 'pet:screen', id: 'splash', name: '00 启动屏' }, '*');
+  let done = false, tm = null, io = null;
+  const leave = () => {
+    if (done) return; done = true; clearTimeout(tm); io && io.disconnect();
+    const end = () => { sp.remove(); window.parent !== window && cur && window.parent.postMessage({ type: 'pet:screen', id: cur.id, name: M[cur.id].n }, '*'); };
+    if (REDUCE) return end();
+    sp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished.then(end, end);
+  };
+  sp.addEventListener('click', leave);
+  sp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); leave(); } });
+  if (qs.has('splash')) return; // 截图用：停在启动屏
+  // 原型嵌在作品页下方时，等样机真的出现在屏幕上再开始计时，免得还没看到就跳过
+  const arm = () => { if (!tm && !done) tm = setTimeout(leave, 1500); };
+  io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) arm(); }, { threshold: .6 }) : null;
+  if (io) io.observe(APP); else arm();
+  window.PETAPP_SPLASH = { leave };
+})();
 window.PETAPP = { go: (id, o) => go(id, o || {}), open: id => openOverlay(id), toast, reset, state: () => ST, cur: () => cur && cur.id, overlays: () => overlays.map(o => o.id), hist, M, S, cache };
 })();
