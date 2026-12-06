@@ -196,7 +196,12 @@ body.light .lb{background:rgba(255,255,255,.96)}
 img.cut{box-shadow:none!important;filter:drop-shadow(0 16px 24px rgba(8,10,60,.28))}
 
 /* footer */
-.foot{padding:70px var(--pad) 26px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:end;position:relative;overflow:hidden}
+/* 页脚揭幕：正文是挡住页脚的幕布，底边就是 FAN 上面那根细线；页脚本身 sticky 贴在视口底部、停在幕布下面，滚动 1:1 揭开。不用滚动监听。 */
+.stage{position:relative;z-index:1;background:var(--paper);border-bottom:1px solid var(--line)}
+.foot{padding:70px var(--pad) 26px;display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:end;position:sticky;bottom:0;z-index:0;overflow:hidden;background:var(--paper)}
+body.foot-static .stage{border-bottom:0}
+body.foot-static .foot{position:relative;z-index:auto;border-top:1px solid var(--line)}
+
 .foot .big{grid-column:1/9}
 .fwm{display:block;font-family:var(--disp);font-weight:900;font-size:clamp(110px,22vw,340px);line-height:.78;letter-spacing:-.05em;color:var(--ink);white-space:nowrap}
 .fwm i{display:inline-block;width:.17em;height:.17em;border-radius:50%;background:var(--red);margin-left:.04em;vertical-align:baseline}
@@ -481,6 +486,7 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   <div class="clock" id="clock">四川 · 北京时间<br><b>--:--</b></div>
 </header>
 
+<div class="stage" id="stage">
 <!-- ================= HOME ================= -->
 <main id="v-home" class="view">
   <section class="hero" id="hero">
@@ -562,6 +568,8 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
   </section>
 </main>
 
+</div>
+
 <footer class="foot" id="foot">
   <div class="big"><span class="fwm" aria-label="FAN">FAN<i></i></span></div>
   <div class="info" id="footInfo"></div>
@@ -574,6 +582,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <div class="cur" id="cur" aria-hidden="true"><span class="cw" id="curWord">FAN</span><i class="cd"></i></div>
 
 <script src="site.js"></script>
-<script src="app.js?v=r43"></script>
+<script src="app.js?v=r44"></script>
 </body>
 </html>
