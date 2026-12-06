@@ -300,7 +300,7 @@ const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 
     const L = LAYOUT[i % LAYOUT.length], im = p.cover || p.imgs[0];
     const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = filterOf(p); a.dataset.cur = 'view';
     a.style.cssText = `--c0:${L[0]};--sp:${L[1]};--dy:${L[2]}px`;
-    a.innerHTML = `<div class="ph${p.cut ? ' cut' : ''}${p.cover ? ' bare' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) ? '<i class="play"></i>' : ''}${nPic(p) > 1 ? `<span class="cnt">×${nPic(p)}</span>` : ''}</div>
+    a.innerHTML = `<div class="ph${p.cut ? ' cut' : ''}${p.cover ? ' bare' : ''}" style="aspect-ratio:${im.w}/${im.h}"><img loading="lazy" decoding="async" src="${imgBig(im)}" width="${im.w}" height="${im.h}" alt="${esc(p.t)}">${isVideo(p) && !p.cover ? '<i class="play"></i>' : ''}${nPic(p) > 1 && !p.cover ? `<span class="cnt">×${nPic(p)}</span>` : ''}</div>
       <div class="cap"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(p.t)}</h3><span class="tg">${catOf(p)}</span></div><div class="sub">${esc(p.type)}${p.year ? ' · ' + p.year : ''}</div>`;
     g.appendChild(a);
   });
