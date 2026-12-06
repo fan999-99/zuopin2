@@ -70,6 +70,8 @@ body.light .logo .ti::before{color:#2B30C8}
 .cur.on{opacity:1}.cur.off{opacity:0!important}
 .cur .cw{display:inline-block;font-family:var(--disp);font-weight:900;font-size:22px;line-height:1;letter-spacing:-.03em;color:#fff;text-shadow:0 0 1px rgba(14,16,70,.9),0 0 1px rgba(14,16,70,.9),0 2px 6px rgba(10,14,90,.35)}
 .cur .cd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:2px;vertical-align:1px;box-shadow:0 0 0 1px rgba(14,16,70,.35)}
+.cur.on-foot .cw{color:#2B30C8;text-shadow:0 0 1px rgba(255,255,255,.9),0 1px 4px rgba(43,48,200,.18)}
+.cur.on-foot .cd{box-shadow:0 0 0 1px rgba(43,48,200,.25)}
 .cur.c-link{--s:1.4}
 .cur .cd{transform-origin:0 50%;transition:transform .35s var(--boing)}
 .cur.c-link .cd{transform:scale(1.3)}
@@ -198,20 +200,19 @@ img.cut{box-shadow:none!important;filter:drop-shadow(0 16px 24px rgba(8,10,60,.2
 /* footer */
 /* 页脚揭幕：正文是挡住页脚的幕布，底边就是 FAN 上面那根细线；页脚本身 sticky 贴在视口底部、停在幕布下面，滚动 1:1 揭开。不用滚动监听。 */
 .stage{position:relative;z-index:1;background:var(--paper);border-bottom:1px solid var(--line)}
-.foot{padding:70px var(--pad) 26px;display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:end;position:sticky;bottom:0;z-index:0;overflow:hidden;background:var(--paper)}
+.foot{--foot-ink:#2B30C8;--foot-mute:rgba(43,48,200,.66);--foot-line:rgba(43,48,200,.22);padding:70px var(--pad) 26px;display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:end;position:sticky;bottom:0;z-index:0;overflow:hidden;background:#fff;color:var(--foot-ink)}
 body.foot-static .stage{border-bottom:0}
-body.foot-static .foot{position:relative;z-index:auto;border-top:1px solid var(--line)}
+body.foot-static .foot{position:relative;z-index:auto;border-top:1px solid var(--foot-line)}
 
 .foot .big{grid-column:1/9}
-.fwm{display:block;font-family:var(--disp);font-weight:900;font-size:clamp(110px,22vw,340px);line-height:.78;letter-spacing:-.05em;color:var(--ink);white-space:nowrap}
+.fwm{display:block;font-family:var(--disp);font-weight:900;font-size:clamp(110px,22vw,340px);line-height:.78;letter-spacing:-.05em;color:var(--foot-ink,#2B30C8);white-space:nowrap}
 .fwm i{display:inline-block;width:.17em;height:.17em;border-radius:50%;background:var(--red);margin-left:.04em;vertical-align:baseline}
 .foot .info{grid-column:9/13;font-size:12.5px;line-height:1.9}
 .foot .info b{font-family:var(--hei);font-weight:900;font-size:16px;display:block;margin-bottom:4px}
-.foot .info a,.foot .info button{border-bottom:1px solid var(--line);transition:.2s}
-.foot .info a:hover,.foot .info button:hover{color:var(--sun);border-color:var(--sun)}
-body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--red);border-color:var(--red)}
-.foot .copy{grid-column:1/13;display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px;margin-top:30px}
-.foot .copy a:hover{color:var(--ink)}
+.foot .info a,.foot .info button{border-bottom:1px solid var(--foot-line);transition:.2s}
+.foot .info a:hover,.foot .info button:hover{color:var(--red);border-color:var(--red)}
+.foot .copy{grid-column:1/13;display:flex;justify-content:space-between;font-size:11px;color:var(--foot-mute);border-top:1px solid var(--foot-line);padding-top:14px;margin-top:30px}
+.foot .copy a:hover{color:var(--foot-ink)}
 
 /* ---------- WORK ---------- */
 .work-head{padding:120px var(--pad) 40px;display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:end}
@@ -582,6 +583,6 @@ body.light .foot .info a:hover,body.light .foot .info button:hover{color:var(--r
 <div class="cur" id="cur" aria-hidden="true"><span class="cw" id="curWord">FAN</span><i class="cd"></i></div>
 
 <script src="site.js"></script>
-<script src="app.js?v=r44"></script>
+<script src="app.js?v=r45"></script>
 </body>
 </html>
