@@ -686,7 +686,7 @@ function reset() { ST = fresh(); save(); closeAllOverlays(); hideToast(true); [.
 /* ---------------- boot ---------------- */
 const startId = qs.get('s') && S[qs.get('s')] ? qs.get('s') : (ST.pet === '年糕' ? '84:6080' : P.start);
 go(startId);
-/* 启动屏（白底）：B「叠卡档案」图标 + 字标 + 副标题；进入视野后约 1.5 秒或点一下进首页。直接带 ?s= 打开某页时不显示。 */
+/* 启动屏（白底）：B「叠卡档案」图标 + 字标 + 副标题；样机整屏进入视野后约 2 秒或点一下进首页（嵌在作品页里时，不会在没人看到的时候先跑完）。直接带 ?s= 打开某页时不显示。 */
 (() => {
   if (qs.get('s') || qs.has('nosplash')) return;
   const sp = document.createElement('div'); sp.id = 'splash'; sp.setAttribute('role', 'button'); sp.tabIndex = 0; sp.setAttribute('aria-label', '宠物档案 启动屏，点按进入');
@@ -706,8 +706,8 @@ go(startId);
   sp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); leave(); } });
   if (qs.has('splash')) return; // 截图用：停在启动屏
   // 原型嵌在作品页下方时，等样机真的出现在屏幕上再开始计时，免得还没看到就跳过
-  const arm = () => { if (!tm && !done) tm = setTimeout(leave, 1500); };
-  io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) arm(); }, { threshold: .6 }) : null;
+  const arm = () => { if (!tm && !done) tm = setTimeout(leave, 2000); };
+  io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) arm(); }, { threshold: .85 }) : null;
   if (io) io.observe(APP); else arm();
   window.PETAPP_SPLASH = { leave };
 })();
