@@ -78,17 +78,15 @@ const catWorks = c => {
   if (c.k === 'book') return W.filter(p => isBook(p) && p.imgs && p.imgs[0]);
   const L = W.filter(p => p.f === c.f && p.imgs && p.imgs[0] && !(c.k === 'illust' && isBook(p)));
   if (c.k !== 'web') return L;
-  const ids = ['fanta', 'bose', 'yuansu-jue']; // 三件网站的固定顺序；小程序等其他网页作品接在后面
+  const ids = ['fanta', 'bose', 'yuansu-jue', 'pet-archive']; // 网页固定顺序：芬达 / Bose / 元素诀 / 宠物档案；其他网页作品接在后面
   const sites = ids.map(id => L.find(p => p.id === id)).filter(Boolean);
   const rest = L.filter(p => !ids.includes(p.id));
   const onlyTrio = rest.length === 0 && sites.length === ids.length;
   return onlyTrio || sites.length ? sites.concat(rest) : L;
 };
 let pendingFilter = null; // 从首页索引或旧的 #cat-* 进来时，作品页要预先选中的筛选
-const WK = W.filter(p => p.f !== 'interactive' || p.phone); // 网站三件走 WEB；带手机样机的网页作品（宠物档案）跟非网站一起按年份排
-const yearNum = p => { const y = parseInt(p && p.year, 10); return Number.isFinite(y) ? y : null; };
-const byYearDesc = (a, b) => (yearNum(b) ?? -Infinity) - (yearNum(a) ?? -Infinity); // 按年份从新到旧排；同一年保持原相对顺序（Array#sort 稳定）；没有年份或年份无效的放最后
-const WK_Y = WK.slice().sort(byYearDesc); // 作品页里非网站作品的年份顺序，详情页「下一件」跟着走
+const WK = W.filter(p => p.f !== 'interactive' || p.phone); // 网站三件走 WEB；带手机样机的网页作品（宠物档案）跟非网站一起进作品页（不再按年份排）
+const WK_Y = WK.slice(); // 详情页「下一件」跟作品页相同的稳定顺序（不再按年份排；r36 的由新到旧已按反馈关掉）
 const imgBig = im => im.url, imgSmall = im => im.thumb || im.url;
 const isVideo = p => !!p.video;
 
@@ -230,7 +228,8 @@ CATS.forEach((c, i) => { // 分类：英文大字 + 中文 + 橙色件数；悬�
 
 /* ---------- HOME: poster wall (masonry) ---------- */
 const WALL = [];
-WK.forEach(p => { if (!p.imgs || !p.imgs.length) return; if (p.phone) return; (p.f === 'ecom' || p.type === '书籍' ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => { if (isMock(im)) return; WALL.push({ p, im, j }); }); }); // 首页作品墙不放网站 / 游戏 H5 / 小程序界面截图；AI电商产品只放主图；书籍只放封面
+WK.forEach(p => { if (!p.imgs || !p.imgs.length) return; if (!(p.f === 'poster' || p.f === 'illust' || isBook(p))) return; // 首页作品墙只要海报 / 插画 / 书籍；网页（芬达 / Bose / 元素诀 / 宠物档案等）和 AI 电商都不上墙
+  (isBook(p) ? p.imgs.slice(0, 1) : p.imgs).forEach((im, j) => { if (isMock(im)) return; WALL.push({ p, im, j }); }); });
 /* 作品墙额外画面：只放首页作品墙末尾（不进作品页、作品索引、详情页、网站），不走 /api/works，静态写在这里，GitHub Pages 也能用。标题 / 说明只用海报上印的字。 */
 const WALL_EXTRA = [
   { k: 'wall-01-zeiss-nano-prime', w: 838, h: 1877, t: 'ZEISS Nano Prime', cap: '以光为笔 为电影而生' },
@@ -295,7 +294,16 @@ const WEB = (() => {
 let setWorkFilter = () => {};
 const LAYOUT = [[1, 5, 0], [7, 4, 120], [2, 4, 0], [8, 5, -60], [1, 4, 40], [6, 3, 160], [9, 4, 0], [2, 5, 0], [8, 4, 100], [1, 6, 0], [8, 5, 60], [2, 4, 0], [7, 6, 40]];
 (() => {
-  const g = $('#grid'); const LIST = WEB.concat(WK).filter(p => p.imgs && p.imgs[0]).sort(byYearDesc); $('#workCount').textContent = '(' + LIST.length + ')'; // 「全部」也包含网页作品；按年份从新到旧排，同一年保持原相对顺序
+  const g = $('#grid');
+  /* 「全部」顺序：芬达 → Bose → 元素诀 → 宠物档案 连在一起排最前；其余保持 W 的相对顺序（关掉 r36 年份排序）。分类筛选只是显隐，不重排。 */
+  const WEB_FIRST = ['fanta', 'bose', 'yuansu-jue', 'pet-archive'];
+  const LIST = (() => {
+    const all = W.filter(p => p.imgs && p.imgs[0]);
+    const head = WEB_FIRST.map(id => all.find(p => p.id === id)).filter(Boolean);
+    const rest = all.filter(p => !WEB_FIRST.includes(p.id));
+    return head.concat(rest);
+  })();
+  $('#workCount').textContent = '(' + LIST.length + ')';
   LIST.forEach((p, i) => {
     const L = LAYOUT[i % LAYOUT.length], im = p.cover || p.imgs[0];
     const a = document.createElement('a'); a.className = 'card rv'; a.href = '#work-' + p.id; a.dataset.f = filterOf(p); a.dataset.cur = 'view';
